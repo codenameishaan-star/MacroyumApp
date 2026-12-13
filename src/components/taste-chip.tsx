@@ -1,8 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import type { PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
+import { PressableScale } from '@/components/ui';
 
 export const TASTES = ['Sweet', 'Salty', 'Crunchy', 'Creamy', 'Spicy'] as const;
 export type Taste = (typeof TASTES)[number];
@@ -19,18 +20,18 @@ export function TasteChip({
   colors: PaletteColors;
 }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      haptic="select"
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       hitSlop={4}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         selected
           ? { backgroundColor: colors.primary, borderColor: colors.primary }
           : { backgroundColor: colors.chip, borderColor: colors.cardBorder },
-        pressed && styles.pressed,
       ]}>
       {selected && (
         <SymbolView
@@ -43,7 +44,7 @@ export function TasteChip({
       <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.chipText }]}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -60,9 +61,5 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 16,
     fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
 });

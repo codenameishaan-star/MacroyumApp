@@ -1,8 +1,7 @@
 import { type Href, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { Notice, SetupNeeded } from '@/components/auth-ui';
@@ -14,6 +13,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAppPrefs } from '@/lib/app-prefs';
 import { authErrorMessage, refreshUser, resendVerification, signOut, useAuth } from '@/lib/auth';
 import { useFoodLog } from '@/lib/food-log';
+import { CollapsingScreen } from '@/components/collapsing-header';
 
 /** My Account tab: sign-in status, allergies and foods to avoid, diet, notifications, data on this phone. */
 export default function AccountTab() {
@@ -41,11 +41,7 @@ export default function AccountTab() {
   const dietParts = [diet.vegan ? 'Vegan' : diet.vegetarian ? 'Vegetarian' : null, diet.goals.length ? `${diet.goals.length} goal${diet.goals.length === 1 ? '' : 's'}` : null].filter(Boolean);
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text accessibilityRole="header" style={[Type.title, { color: colors.text }]}>
-          My Account
-        </Text>
+    <CollapsingScreen title="My Account" colors={colors} contentStyle={styles.content} keyboardShouldPersistTaps="handled">
 
         {/* Profile and sign-in */}
         <Card colors={colors}>
@@ -207,13 +203,11 @@ export default function AccountTab() {
           Your allergies, foods to avoid and food logs are saved to your account. Saved scans and taste picks stay on this
           phone and aren’t uploaded.
         </Text>
-      </ScrollView>
-    </SafeAreaView>
+    </CollapsingScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.five },
   flex: { flex: 1, gap: 2 },
   profile: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },

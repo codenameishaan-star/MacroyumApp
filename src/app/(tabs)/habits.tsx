@@ -1,8 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ProductImage } from '@/components/product-image';
@@ -19,6 +18,7 @@ import { foodKind, parseFoodKind, productPhotoUrl } from '@/lib/product-photo';
 import { syncReminder } from '@/lib/suggestion-reminders';
 import type { TraitId } from '@/lib/taste-match';
 import { imageLookupFor, savedImageLookup } from '@/lib/food-image-store';
+import { CollapsingScreen } from '@/components/collapsing-header';
 
 const DAYS_SHOWN_STEP = 7;
 
@@ -95,16 +95,7 @@ export default function HabitsScreen() {
   const todayCount = summary?.days[0] && dayLabel(summary.days[0].date) === 'Today' ? summary.days[0].logs.length : 0;
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" style={[Type.title, { color: colors.text }]}>
-            Food Tracking
-          </Text>
-          <Text style={[Type.small, { color: colors.textSecondary }]}>
-            Optional. A simple diary of what you eat — not medical or dietary advice.
-          </Text>
-        </View>
+    <CollapsingScreen title="Food Tracking" subtitle="Optional. A simple diary of what you eat — not medical or dietary advice." colors={colors} contentStyle={styles.content}>
 
         {saved ? (
           <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.savedBanner, { backgroundColor: colors.primary }]}>
@@ -326,8 +317,7 @@ export default function HabitsScreen() {
             </Text>
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+    </CollapsingScreen>
   );
 }
 
@@ -501,7 +491,6 @@ const styles = StyleSheet.create({
   unsaved: { borderWidth: 1, borderLeftWidth: 4, borderRadius: 14, padding: Spacing.three, gap: Spacing.one },
   savedBanner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 14 },
   savedText: { flex: 1, fontWeight: '600' },
-  screen: { flex: 1 },
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.five },
   small: { fontSize: 14, lineHeight: 20 },
   warn: { fontWeight: '600' },
@@ -513,7 +502,6 @@ const styles = StyleSheet.create({
   thumbLarge: { width: 56, height: 56, borderRadius: 12 },
   day: { gap: Spacing.one },
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  titleBlock: { gap: Spacing.one },
   stats: { flexDirection: 'row', gap: Spacing.two },
   stat: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: Spacing.three, paddingHorizontal: Spacing.two, alignItems: 'center', gap: 2 },
   suggestion: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two, gap: Spacing.one },

@@ -2,18 +2,19 @@ import { type Href, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { routeForScan, ScanHistoryRow, type ScanRowColors } from '@/components/scan-history-row';
 import { TASTES, type Taste } from '@/components/taste-chip';
-import { Card, EmptyState, SectionHeading } from '@/components/ui';
+import { Card, EmptyState, SectionHeading, Skeleton } from '@/components/ui';
 import { Radius, Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { markWelcomeSeen, useAppPrefs } from '@/lib/app-prefs';
 import { useAuth } from '@/lib/auth';
 import { reloadHistory, useScanHistory } from '@/lib/scan-history';
 import { toggleTastePreference, useTasteState } from '@/lib/taste-store';
+import { enter as enterAt } from '@/lib/motion';
 
 const HOME_SCAN_COUNT = 3;
 
@@ -26,7 +27,7 @@ const TASTE_ICON: Record<Taste, SymbolViewProps['name']> = {
 };
 
 /** Short fade-and-rise for each block; off when the phone asks for reduced motion. */
-const enter = (index: number) => FadeInDown.duration(320).delay(60 * index).reduceMotion(ReduceMotion.System);
+const enter = (i: number) => enterAt(i);
 
 /** Home tab: brand line, search first, scan beside it, then recent scans and taste picks. */
 export default function HomeScreen() {
@@ -147,10 +148,10 @@ export default function HomeScreen() {
             <View style={styles.list} accessible accessibilityLabel="Loading recent scans" accessibilityRole="progressbar">
               {[0, 1].map((i) => (
                 <View key={i} style={[styles.skeleton, { backgroundColor: c.card, borderColor: c.cardBorder }]}>
-                  <View style={[styles.skeletonThumb, { backgroundColor: c.chip }]} />
+                  <Skeleton width={56} height={56} radius={14} colors={c} />
                   <View style={styles.skeletonLines}>
-                    <View style={[styles.skeletonLine, { backgroundColor: c.chip, width: '70%' }]} />
-                    <View style={[styles.skeletonLine, { backgroundColor: c.chip, width: '45%' }]} />
+                    <Skeleton width="70%" colors={c} />
+                    <Skeleton width="45%" colors={c} />
                   </View>
                 </View>
               ))}
@@ -276,9 +277,7 @@ const styles = StyleSheet.create({
   seeAllText: { fontWeight: '600' },
   list: { gap: Spacing.two + 2 },
   skeleton: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, padding: Spacing.three, borderRadius: Radius.lg, borderWidth: 1 },
-  skeletonThumb: { width: 56, height: 56, borderRadius: 14 },
   skeletonLines: { flex: 1, gap: Spacing.two },
-  skeletonLine: { height: 12, borderRadius: 6 },
   emptyCard: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: 1 },

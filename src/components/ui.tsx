@@ -1,9 +1,12 @@
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, Pressable, type PressableProps, type StyleProp, StyleSheet, Text, View, type DimensionValue, type ViewStyle } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { cardSurface, Radius, Type, type PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
+import { haptic as haptics, SPRING } from '@/lib/motion';
 
 /**
  * Shared Macroyum building blocks, so every screen has the same header, cards,
@@ -11,6 +14,95 @@ import { Spacing } from '@/constants/theme';
  */
 
 type Icon = SymbolViewProps['name'];
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * A Pressable that springs down slightly while touched (and dims a touch, so the press still shows
+ * with Reduce Motion on), with optional haptic feedback on press. Use it for every tappable surface.
+ */
+export function PressableScale({
+  style,
+  haptic,
+  scaleTo = 0.97,
+  onPressIn,
+  onPressOut,
+  onPress,
+  ...rest
+}: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; haptic?: keyof typeof haptics; scaleTo?: number }) {
+  const pressed = useSharedValue(0);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: 1 - (1 - scaleTo) * pressed.value }], opacity: 1 - 0.12 * pressed.value }));
+  return (
+    <AnimatedPressable
+      {...rest}
+      onPressIn={(e) => {
+        pressed.value = withSpring(1, SPRING);
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        pressed.value = withSpring(0, SPRING);
+        onPressOut?.(e);
+      }}
+      onPress={(e) => {
+        if (haptic) haptics[haptic]();
+        onPress?.(e);
+      }}
+      style={[style, animated]}
+    />
+  );
+}
+
+let glassAvailable: boolean | undefined;
+/** Liquid Glass needs iOS 26; elsewhere surfaces fall back to the solid card look. */
+export function hasGlass(): boolean {
+  if (glassAvailable === undefined) {
+    try {
+      glassAvailable = Platform.OS === 'ios' && isLiquidGlassAvailable();
+    } catch {
+      glassAvailable = false;
+    }
+  }
+  return glassAvailable;
+}
+
+/**
+ * A floating surface (header bars, banners, floating controls): Liquid Glass on iOS 26, a solid card
+ * elsewhere. Not for content cards: glass is meant for the layer above content, and iOS swaps it for
+ * a solid fill on its own when Reduce Transparency is on.
+ */
+export function GlassSurface({
+  children,
+  colors,
+  style,
+  tint,
+  interactive,
+}: {
+  children: ReactNode;
+  colors: PaletteColors;
+  style?: StyleProp<ViewStyle>;
+  /** Optional colour wash over the glass. */
+  tint?: string;
+  interactive?: boolean;
+}) {
+  if (hasGlass())
+    return (
+      <GlassView glassEffectStyle="regular" tintColor={tint} isInteractive={interactive} style={[styles.glass, style]}>
+        {children}
+      </GlassView>
+    );
+  return <View style={[styles.glass, cardSurface(colors), tint ? { backgroundColor: tint } : null, style]}>{children}</View>;
+}
+
+/** A loading placeholder bar that gently pulses (holds still with Reduce Motion on). Hidden from screen readers. */
+export function Skeleton({ width = '100%', height = 14, radius = 7, colors, style }: { width?: DimensionValue; height?: number; radius?: number; colors: PaletteColors; style?: StyleProp<ViewStyle> }) {
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    const t = { duration: 700, reduceMotion: ReduceMotion.System };
+    pulse.value = withRepeat(withSequence(withTiming(0.45, t), withTiming(1, t)), -1);
+  }, [pulse]);
+  const animated = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  return <Animated.View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[{ width, height, borderRadius: radius, backgroundColor: colors.chip }, animated, style]} />;
+}
 
 export type Status = 'conflict' | 'caution' | 'unknown' | 'ok';
 const STATUS_ICON: Record<Status, Icon> = {
@@ -49,12 +141,14 @@ export function ListRow({
 }) {
   const color = tone === 'danger' ? colors.errorText : colors.text;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      haptic="tap"
+      scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={detail ? `${title}. ${detail}` : title}
       accessibilityHint={hint}
-      style={({ pressed }) => [styles.listRow, pressed && { backgroundColor: colors.chip }]}>
+      style={styles.listRow}>
       <View style={[styles.listIcon, { backgroundColor: tone === 'danger' ? colors.errorBackground : colors.chip }]}>
         <SymbolView name={icon} size={18} tintColor={tone === 'danger' ? colors.errorText : colors.brandText} />
       </View>
@@ -63,7 +157,7 @@ export function ListRow({
         {detail ? <Text style={[Type.small, { color: colors.textSecondary }]}>{detail}</Text> : null}
       </View>
       <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} tintColor={colors.textSecondary} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -83,15 +177,17 @@ export function ScreenHeader({
   return (
     <View style={styles.header}>
       {onBack && (
-      <Pressable
+      <PressableScale
         onPress={onBack}
+        haptic="tap"
+        scaleTo={0.92}
         accessibilityRole="button"
         accessibilityLabel="Back"
         accessibilityHint="Goes back to the previous screen"
         hitSlop={8}
-        style={({ pressed }) => [styles.iconButton, { backgroundColor: colors.card, borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+        style={[styles.iconButton, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
         <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={18} weight="bold" tintColor={colors.text} />
-      </Pressable>
+      </PressableScale>
       )}
       <View style={styles.headerText}>
         <Text accessibilityRole="header" style={[Type.title, { color: colors.text }]} numberOfLines={2}>
@@ -210,7 +306,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.two },
   headerText: { flex: 1, gap: 2 },
   iconButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
+  glass: { borderRadius: Radius.lg, overflow: 'hidden' },
   card: { borderRadius: Radius.lg, borderWidth: 1, padding: Spacing.three, gap: Spacing.two },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 56, paddingVertical: Spacing.two, paddingHorizontal: Spacing.two, borderRadius: Radius.sm },
   listIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

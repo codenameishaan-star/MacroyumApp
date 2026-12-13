@@ -1,14 +1,15 @@
 import { type Href, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/constants/macroyum-palette';
 import { markWelcomeSeen } from '@/lib/app-prefs';
+import { enter as enterAt } from '@/lib/motion';
 
-const enter = (i: number) => FadeInDown.duration(480).delay(90 * i).reduceMotion(ReduceMotion.System);
+const enter = (i: number) => enterAt(i, 90);
 
 const POINTS: { icon: SymbolViewProps['name']; title: string; body: string }[] = [
   {

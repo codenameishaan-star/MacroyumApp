@@ -2,8 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { formatNumber } from '@/components/nutrition-facts';
@@ -31,6 +30,7 @@ import {
 } from '@/lib/nutrition-summary';
 import { lookupProducts } from '@/lib/open-food-facts';
 import { isLiquid } from '@/lib/portions';
+import { CollapsingScreen } from '@/components/collapsing-header';
 
 const KINDS: { kind: PeriodKind; label: string; noun: string }[] = [
   { kind: 'day', label: 'Day', noun: 'day' },
@@ -114,14 +114,11 @@ export default function HealthScreen() {
   const setKind = (kind: PeriodKind) => setPeriod(periodOf(kind, isCurrent ? now : period.start));
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" style={[Type.title, { color: colors.text }]}>Daily Health</Text>
-          <Text style={[Type.small, { color: colors.textSecondary }]}>
-            General information about the foods you logged. Not medical advice, and not a measure of your health.
-          </Text>
-        </View>
+    <CollapsingScreen
+      title="Daily Health"
+      subtitle="General information about the foods you logged. Not medical advice, and not a measure of your health."
+      colors={colors}
+      contentStyle={styles.content}>
 
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Summary period">
           {KINDS.map((k) => (
@@ -170,8 +167,7 @@ export default function HealthScreen() {
             <SafetyCard colors={colors} />
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+    </CollapsingScreen>
   );
 }
 
@@ -433,9 +429,7 @@ function cap(s: string) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   content: { padding: Spacing.three, gap: Spacing.three, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingBottom: BottomTabInset + Spacing.five },
-  titleBlock: { gap: Spacing.one },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   navCenter: { flex: 1, gap: 2 },

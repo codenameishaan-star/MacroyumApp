@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
 
 import type { PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
+import { PressableScale } from '@/components/ui';
 
 export function ActionButton({
   label,
@@ -26,27 +27,27 @@ export function ActionButton({
   const inactive = disabled || loading;
   const textColor = isPrimary ? colors.onPrimary : colors.chipText;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      haptic={isPrimary ? 'press' : 'tap'}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         isPrimary
           ? { backgroundColor: colors.primary }
           : { backgroundColor: colors.chip, borderColor: colors.cardBorder, borderWidth: 1.5 },
         disabled && !loading && styles.disabled,
-        pressed && !inactive && styles.pressed,
       ]}>
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
         <Text style={[styles.text, { color: textColor }]}>{label}</Text>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -63,10 +64,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
   disabled: {
     opacity: 0.5,
