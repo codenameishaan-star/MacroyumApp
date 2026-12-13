@@ -1,11 +1,11 @@
 import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ProductImage } from '@/components/product-image';
-import { StatusIcon } from '@/components/ui';
+import { StatusIcon, PressableScale } from '@/components/ui';
 import {
   cleanText,
   formatNumber,
@@ -870,13 +870,13 @@ function ScoreMethod({ score, colors }: { score: MacroyumScore; colors: PaletteC
   const points = score.pointsMin === score.pointsMax ? `${score.pointsMin}` : `${score.pointsMin} to ${score.pointsMax}`;
   return (
     <View style={styles.methodBlock}>
-      <Pressable
+      <PressableScale
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityLabel="How this score works"
         accessibilityState={{ expanded: open }}
         hitSlop={6}
-        style={({ pressed }) => [styles.expandRow, pressed && styles.pressed]}>
+        style={[styles.expandRow]}>
         <Text style={[styles.expandText, { color: colors.brandText }]}>How this score works</Text>
         <SymbolView
           name={{ ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }}
@@ -885,7 +885,7 @@ function ScoreMethod({ score, colors }: { score: MacroyumScore; colors: PaletteC
           tintColor={colors.brandText}
           style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}
         />
-      </Pressable>
+      </PressableScale>
 
       {open && (
         <View style={styles.howList}>
@@ -1339,9 +1339,5 @@ const styles = StyleSheet.create({
   bulletRow: {
     flexDirection: 'row',
     gap: Spacing.two,
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
 });

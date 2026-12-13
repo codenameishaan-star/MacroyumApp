@@ -1,6 +1,6 @@
 import { type Href, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/constants/macroyum-palette';
 import { markWelcomeSeen } from '@/lib/app-prefs';
 import { enter as enterAt } from '@/lib/motion';
+import { PressableScale } from '@/components/ui';
 
 const enter = (i: number) => enterAt(i, 90);
 
@@ -77,14 +78,13 @@ export default function WelcomeScreen() {
           </View>
 
           <Animated.View entering={enter(4)} style={styles.actions}>
-            <Pressable
+            <PressableScale
               onPress={() => go('/account/sign-up' as Href)}
               accessibilityRole="button"
               accessibilityLabel="Create an account"
-              style={({ pressed }) => [
+              style={[
                 styles.primary,
                 { backgroundColor: c.accent },
-                pressed && styles.pressed,
               ]}>
               <Text style={[styles.primaryText, { color: c.onAccent }]}>Create an account</Text>
               <SymbolView
@@ -93,27 +93,26 @@ export default function WelcomeScreen() {
                 weight="bold"
                 tintColor={c.onAccent}
               />
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               onPress={() => go('/account/sign-in' as Href)}
               accessibilityRole="button"
               accessibilityLabel="I already have an account. Sign in"
-              style={({ pressed }) => [
+              style={[
                 styles.secondary,
                 { backgroundColor: c.card, borderColor: c.cardBorder },
-                pressed && styles.pressed,
               ]}>
               <Text style={[styles.secondaryText, { color: c.text }]}>I already have an account</Text>
-            </Pressable>
-            <Pressable
+            </PressableScale>
+            <PressableScale
               onPress={skip}
               accessibilityRole="button"
               accessibilityLabel="Continue without an account"
               accessibilityHint="You can sign in later from the profile button on Home"
               hitSlop={8}
-              style={({ pressed }) => [styles.skip, pressed && styles.pressedText]}>
+              style={[styles.skip]}>
               <Text style={[styles.skipText, { color: c.brandText }]}>Continue without an account</Text>
-            </Pressable>
+            </PressableScale>
             <Text style={[styles.note, { color: c.textSecondary }]}>
               You can scan and save foods without an account. Sign in any time from the profile button on Home.
             </Text>
@@ -192,6 +191,4 @@ const styles = StyleSheet.create({
   skip: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: Spacing.two },
   skipText: { fontSize: 16, fontWeight: '700' },
   note: { fontSize: 13, lineHeight: 19, textAlign: 'center' },
-  pressed: { opacity: 0.9, transform: [{ scale: 0.98 }] },
-  pressedText: { opacity: 0.6 },
 });

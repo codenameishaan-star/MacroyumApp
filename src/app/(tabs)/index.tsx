@@ -1,7 +1,7 @@
 import { type Href, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -142,15 +142,15 @@ export default function HomeScreen() {
             colors={c}
             action={
               history.status === 'ready' && history.records.length > HOME_SCAN_COUNT ? (
-                <Pressable
+                <PressableScale
                   onPress={() => router.push('/history')}
                   accessibilityRole="button"
                   accessibilityLabel={`See all ${history.records.length} saved scans`}
                   hitSlop={8}
-                  style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}>
+                  style={[styles.seeAll]}>
                   <Text style={[Type.small, styles.seeAllText, { color: c.brandText }]}>See all</Text>
                   <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={12} tintColor={c.brandText} />
-                </Pressable>
+                </PressableScale>
               ) : null
             }
           />
@@ -263,29 +263,28 @@ function TodayCard({ colors }: { colors: PaletteColors }) {
 
 function SmallLink({ label, onPress, colors }: { label: string; onPress: () => void; colors: PaletteColors }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={({ pressed }) => [styles.seeAll, pressed && styles.pressed]}>
+    <PressableScale onPress={onPress} accessibilityRole="button" hitSlop={8} style={[styles.seeAll]}>
       <Text style={[Type.subheading, { color: colors.brandText }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 function FlavorChip({ taste, selected, onPress, colors }: { taste: Taste; selected: boolean; onPress: () => void; colors: PaletteColors }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityLabel={taste}
       accessibilityState={{ checked: selected }}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.cardBorder },
-        pressed && styles.pressed,
       ]}>
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <SymbolView name={selected ? { ios: 'checkmark', android: 'check', web: 'check' } : TASTE_ICON[taste]} size={15} tintColor={selected ? colors.onPrimary : colors.brandText} />
       </View>
       <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.chipText }]}>{taste}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -317,7 +316,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginTop: Spacing.two,
   },
-  searchInput: { flex: 1, fontSize: 17, minHeight: 48 },
+  searchInput: { flex: 1, minWidth: 0, fontSize: 17, minHeight: 48 },
   searchGo: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   scanButton: {
     flexDirection: 'row',
@@ -339,7 +338,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: 1 },
   chipText: { fontSize: 15, fontWeight: '500' },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   todayHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   todayAdd: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   bold: { fontWeight: '600' },

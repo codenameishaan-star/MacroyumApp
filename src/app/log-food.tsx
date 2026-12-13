@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { AuthLayout, authStyles, Notice } from '@/components/auth-ui';
 import { cleanText } from '@/components/nutrition-facts';
 import { PortionPicker } from '@/components/portion-picker';
 import { ProductImage } from '@/components/product-image';
-import { LoadingState } from '@/components/ui';
+import { LoadingState, PressableScale } from '@/components/ui';
 import { TasteChip } from '@/components/taste-chip';
 import { Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
@@ -490,19 +490,19 @@ function reasonText(e: unknown): string {
 
 function Stepper({ label, onPress, disabled, colors }: { label: string; onPress: () => void; disabled?: boolean; colors: PaletteColors }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label.replace('−', 'minus').replace('+', 'plus')}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [
+      style={[
         styles.stepper,
         { backgroundColor: colors.card, borderColor: colors.cardBorder },
-        (pressed || disabled) && { opacity: disabled ? 0.4 : 0.8 },
+        disabled && { opacity: 0.4 },
       ]}>
       <Text style={[styles.stepperText, { color: colors.text }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

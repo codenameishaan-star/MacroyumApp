@@ -54,8 +54,9 @@ function TabBar(props: TabListProps) {
 
 const styles = StyleSheet.create({
   container: { position: 'absolute', bottom: 0, width: '100%', padding: Spacing.three, alignItems: 'center' },
-  bar: { flexDirection: 'row', gap: Spacing.one, padding: Spacing.one + 2, borderRadius: 999, borderWidth: 1, maxWidth: MaxContentWidth },
-  tab: { minHeight: 44, paddingHorizontal: Spacing.two + 2, borderRadius: 999, justifyContent: 'center', flexShrink: 1 },
+  bar: { flexDirection: 'row', width: '100%', gap: Spacing.one, padding: Spacing.one + 2, borderRadius: 999, borderWidth: 1, maxWidth: MaxContentWidth },
+  // Equal-width tabs, so short labels like Home never get squeezed and broken mid-word.
+  tab: { flex: 1, minHeight: 44, paddingHorizontal: Spacing.one, borderRadius: 999, justifyContent: 'center' },
   tabText: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
   pressed: { opacity: 0.8 },
 });

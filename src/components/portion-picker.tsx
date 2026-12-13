@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { TasteChip } from '@/components/taste-chip';
 import { Type, type PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
 import { MAX_GRAMS, MAX_SERVINGS, parsePortion, type Portion, type PortionUnit } from '@/lib/food-log';
+import { PressableScale } from '@/components/ui';
 
 const STEP: Record<PortionUnit, number> = { serving: 0.5, g: 10, ml: 25 };
 const UNIT_LABEL: Record<PortionUnit, string> = { serving: 'Servings', g: 'Grams', ml: 'Millilitres' };
@@ -91,15 +92,15 @@ export function PortionPicker({
 
 function StepButton({ label, a11y, onPress, disabled, colors }: { label: string; a11y: string; onPress: () => void; disabled?: boolean; colors: PaletteColors }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.step, { backgroundColor: colors.card, borderColor: colors.cardBorder }, (pressed || disabled) && { opacity: disabled ? 0.4 : 0.8 }]}>
+      style={[styles.step, { backgroundColor: colors.card, borderColor: colors.cardBorder }, disabled && { opacity: 0.4 }]}>
       <Text style={[styles.stepText, { color: colors.text }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActionButton } from '@/components/action-button';
 import { formatNumber } from '@/components/nutrition-facts';
 import { TasteChip } from '@/components/taste-chip';
-import { Card, EmptyState, LoadingState, SectionHeading } from '@/components/ui';
+import { Card, EmptyState, LoadingState, SectionHeading, PressableScale } from '@/components/ui';
 import { Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { typicalValuesFor } from '@/lib/alternatives';
@@ -197,19 +197,19 @@ function datesIncluded(p: Period, isCurrent: boolean): string {
 
 function NavButton({ icon, label, onPress, disabled, colors }: { icon: 'back' | 'forward'; label: string; onPress: () => void; disabled?: boolean; colors: PaletteColors }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      style={({ pressed }) => [styles.navButton, { backgroundColor: colors.card, borderColor: colors.cardBorder }, (pressed || disabled) && { opacity: disabled ? 0.35 : 0.7 }]}>
+      style={[styles.navButton, { backgroundColor: colors.card, borderColor: colors.cardBorder }, disabled && { opacity: 0.35 }]}>
       <SymbolView
         name={icon === 'back' ? { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' } : { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
         size={18}
         tintColor={colors.text}
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -414,13 +414,13 @@ function NutrientRow({ n, prev, kind, first, colors }: { n: NutrientSummary; pre
   const showPrev = prev && prev.known > 0 && prev.known / Math.max(1, prev.entries) >= 0.8;
   return (
     <View style={[styles.nutrient, !first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.cardBorder }]}>
-      <Pressable
+      <PressableScale
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`${info.label}. ${value}.`}
         accessibilityHint="Shows the reference, what it does in the body, and sources"
-        style={({ pressed }) => [styles.nutrientHead, pressed && { opacity: 0.7 }]}>
+        style={[styles.nutrientHead]}>
         <View style={styles.flex}>
           <Text style={[Type.body, styles.bold, { color: colors.text }]}>{info.label}</Text>
           <Text style={[Type.small, { color: colors.text }]}>{value}</Text>
@@ -436,7 +436,7 @@ function NutrientRow({ n, prev, kind, first, colors }: { n: NutrientSummary; pre
           {showPrev && <Text style={[Type.small, { color: colors.textSecondary }]}>{`Previous ${NOUN[kind]}: ${amount(prev!.perLoggedDay, info.unit)} a day on days with logs`}</Text>}
         </View>
         <SymbolView name={open ? { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' } : { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }} size={16} tintColor={colors.textSecondary} />
-      </Pressable>
+      </PressableScale>
       {open && (
         <View style={styles.details}>
           <Detail label="Reference" text={info.referenceText} colors={colors} />

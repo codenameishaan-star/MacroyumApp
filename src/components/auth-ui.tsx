@@ -18,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Type, type PaletteColors } from '@/constants/macroyum-palette';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { missingFirebaseEnv } from '@/lib/firebase';
+import { PressableScale } from '@/components/ui';
 
 /** Shared layout for the account screens: close button, title, keyboard-safe scrolling. */
 export function AuthLayout({
@@ -44,19 +45,18 @@ export function AuthLayout({
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
-          <Pressable
+          <PressableScale
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Close"
             accessibilityHint="Goes back to the previous screen"
             hitSlop={8}
-            style={({ pressed }) => [
+            style={[
               styles.closeButton,
               { backgroundColor: colors.card, borderColor: colors.cardBorder },
-              pressed && styles.pressed,
             ]}>
             <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={16} weight="bold" tintColor={colors.text} />
-          </Pressable>
+          </PressableScale>
 
           <View style={styles.heading}>
             <View style={[styles.logo, { backgroundColor: colors.accent }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -187,15 +187,15 @@ export function LinkButton({
   hint?: string;
 }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={hint}
       hitSlop={8}
-      style={({ pressed }) => [styles.link, pressed && styles.pressedText]}>
+      style={[styles.link]}>
       <Text style={[styles.linkText, { color: colors.brandText }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -330,11 +330,5 @@ const styles = StyleSheet.create({
   linkText: {
     fontSize: 15,
     fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.8,
-  },
-  pressedText: {
-    opacity: 0.6,
   },
 });

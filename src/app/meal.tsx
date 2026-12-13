@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { Notice } from '@/components/auth-ui';
 import { PortionPicker } from '@/components/portion-picker';
-import { Card, EmptyState, LoadingState, ScreenHeader, SectionHeading } from '@/components/ui';
+import { Card, EmptyState, LoadingState, ScreenHeader, SectionHeading, PressableScale } from '@/components/ui';
 import { Type, usePalette } from '@/constants/macroyum-palette';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { deleteMeal, isRulesError, MAX_MEAL_ITEMS, portionText, saveMeal, useFoodLog, type SavedMeal } from '@/lib/food-log';
@@ -86,15 +86,15 @@ export default function MealScreen() {
                 <Card colors={colors}>
                   {log.meals.map((m) => (
                     <View key={m.id} style={styles.savedRow}>
-                      <Pressable
+                      <PressableScale
                         onPress={() => startMealDraft(m)}
                         accessibilityRole="button"
                         accessibilityLabel={`${m.name}, ${m.items.length} ingredients`}
                         accessibilityHint="Opens this meal to log it or change it"
-                        style={({ pressed }) => [styles.flex, styles.tap, pressed && styles.pressed]}>
+                        style={[styles.flex, styles.tap]}>
                         <Text style={[Type.subheading, { color: colors.text }]} numberOfLines={1}>{m.name}</Text>
                         <Text style={[Type.small, { color: colors.textSecondary }]} numberOfLines={1}>{m.items.map((i) => i.name).join(', ')}</Text>
-                      </Pressable>
+                      </PressableScale>
                       <Pressable onPress={() => removeSaved(m)} accessibilityRole="button" accessibilityLabel={`Delete saved meal ${m.name}`} hitSlop={6} style={styles.iconButton}>
                         <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={colors.textSecondary} />
                       </Pressable>
@@ -172,7 +172,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   bold: { fontWeight: '600' },
   tap: { minHeight: 44, justifyContent: 'center' },
-  pressed: { opacity: 0.7 },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: Spacing.three, fontSize: 16 },

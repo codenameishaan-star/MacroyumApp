@@ -1,12 +1,12 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { DataSourceCard } from '@/components/data-source-card';
-import { EmptyState, LoadingState } from '@/components/ui';
+import { EmptyState, LoadingState, PressableScale } from '@/components/ui';
 import { cleanText, formatNumber } from '@/components/nutrition-facts';
 import { hasFeature } from '@/lib/features';
 import { ProductImage } from '@/components/product-image';
@@ -86,16 +86,15 @@ export default function ProductScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
         <View style={styles.topBar}>
-          <Pressable
+          <PressableScale
             onPress={close}
             accessibilityRole="button"
             accessibilityLabel="Close"
             accessibilityHint="Goes back to the previous screen"
             hitSlop={8}
-            style={({ pressed }) => [
+            style={[
               styles.closeButton,
               { backgroundColor: colors.chip, borderColor: colors.cardBorder },
-              pressed && styles.pressed,
             ]}>
             <SymbolView
               name={{ ios: 'xmark', android: 'close', web: 'close' }}
@@ -103,7 +102,7 @@ export default function ProductScreen() {
               weight="bold"
               tintColor={colors.text}
             />
-          </Pressable>
+          </PressableScale>
           <Text accessibilityRole="header" style={[styles.topTitle, { color: colors.text }]}>
             Scan results
           </Text>
@@ -514,9 +513,5 @@ const styles = StyleSheet.create({
   },
   footerActions: {
     flexDirection: 'row',
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
   },
 });

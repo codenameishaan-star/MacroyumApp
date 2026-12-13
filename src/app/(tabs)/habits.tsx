@@ -2,11 +2,11 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Animated, { FadeInDown, FadeOut, ReduceMotion, useAnimatedRef } from 'react-native-reanimated';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ProductImage } from '@/components/product-image';
-import { Card, EmptyState, LoadingState, ScoreBadge, SectionHeading, StatusIcon } from '@/components/ui';
+import { Card, EmptyState, LoadingState, ScoreBadge, SectionHeading, StatusIcon, PressableScale } from '@/components/ui';
 import { KIND_LABEL } from '@/components/product-insights';
 import { TasteChip } from '@/components/taste-chip';
 import { Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
@@ -22,7 +22,6 @@ import { imageLookupFor, savedImageLookup } from '@/lib/food-image-store';
 import { CollapsingScreen } from '@/components/collapsing-header';
 import { WeekStrip } from '@/components/charts';
 import { rowA11yActions, showRowMenu, SwipeRow, type RowAction } from '@/components/swipe-row';
-import { PressableScale } from '@/components/ui';
 import { haptic } from '@/lib/motion';
 
 const DAYS_SHOWN_STEP = 7;
@@ -213,20 +212,20 @@ export default function HabitsScreen() {
                 <SectionHeading title="Log again" colors={colors} />
                 <Card colors={colors}>
                   {summary.recent.map((f) => (
-                    <Pressable
+                    <PressableScale
                       key={f.lastId}
                       onPress={() => router.push({ pathname: '/log-food', params: { again: f.lastId } })}
                       accessibilityRole="button"
                       accessibilityLabel={`Log ${f.name} again`}
                       accessibilityHint="Opens Log food with the same food and amount as last time"
-                      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                      style={[styles.row]}>
                       <ProductImage url={f.imageUrl} kind={parseFoodKind(f.foodKind)} name={f.name} lookup={f.barcode ? savedImageLookup(f.barcode, f.name, f.brand, f.category) : undefined} size="small" style={styles.thumb} background={colors.chip} tint={colors.textSecondary} />
                       <View style={styles.rowText}>
                         <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{f.name}</Text>
                         {f.source !== 'product' && <Text style={[Type.small, { color: colors.textSecondary }]}>{sourceLabel(f.source)}</Text>}
                       </View>
                       <SymbolView name={{ ios: 'plus.circle', android: 'add_circle', web: 'add_circle' }} size={22} tintColor={colors.brandText} />
-                    </Pressable>
+                    </PressableScale>
                   ))}
                 </Card>
               </>
@@ -432,7 +431,7 @@ const REASON_SHORT: Record<FailReason, string> = {
 function RetryButton({ id, name, colors }: { id: string; name: string; colors: PaletteColors }) {
   const [busy, setBusy] = useState(false);
   return (
-    <Pressable
+    <PressableScale
       onPress={async () => {
         if (busy) return;
         setBusy(true);
@@ -443,9 +442,9 @@ function RetryButton({ id, name, colors }: { id: string; name: string; colors: P
       accessibilityRole="button"
       accessibilityLabel={`Retry saving ${name}`}
       accessibilityState={{ busy, disabled: busy }}
-      style={({ pressed }) => [styles.retry, { borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+      style={[styles.retry, { borderColor: colors.cardBorder }]}>
       <Text style={[Type.small, styles.statusStrong, { color: colors.brandText }]}>{busy ? 'Retrying…' : 'Retry saving'}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -507,11 +506,11 @@ function SuggestionRow({ rec, colors, onPress }: { rec: Recommendation; colors: 
           ? `Same nutrition score as ${rec.basedOn.name}.`
           : `Not healthier than ${rec.basedOn.name} (${h.alt} vs ${h.own}).`;
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityHint="Opens the product details"
-      style={({ pressed }) => [styles.suggestion, { borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+      style={[styles.suggestion, { borderColor: colors.cardBorder }]}>
       <View style={styles.row}>
         <ProductImage url={productPhotoUrl(rec.product, 'small')} kind={foodKind(rec.product)} name={name} lookup={imageLookupFor(rec.product)} size="small" style={styles.thumbLarge} background={colors.chip} tint={colors.textSecondary} />
         <View style={styles.rowText}>
@@ -527,7 +526,7 @@ function SuggestionRow({ rec, colors, onPress }: { rec: Recommendation; colors: 
       <Text style={[styles.small, { color: colors.textSecondary }]}>
         {`Why: its product data lists ${rec.sharedTraits.join(' and ').toLowerCase()}, flavors in many foods you log. Found among foods like ${rec.basedOn.name}, which you logged ${rec.basedOn.count} times. ${healthLine}`}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -583,5 +582,4 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', gap: Spacing.two },
   stat: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: Spacing.three, paddingHorizontal: Spacing.two, alignItems: 'center', gap: 2 },
   suggestion: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.two, gap: Spacing.one },
-  pressed: { opacity: 0.8 },
 });

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { cleanText } from '@/components/nutrition-facts';
 import { ProductImage } from '@/components/product-image';
-import { EmptyState, LoadingState, ScoreBadge, ScreenHeader, StatusIcon } from '@/components/ui';
+import { EmptyState, LoadingState, ScoreBadge, ScreenHeader, StatusIcon, PressableScale } from '@/components/ui';
 import { TasteChip } from '@/components/taste-chip';
 import { KIND_LABEL } from '@/components/product-insights';
 import { usePalette, type PaletteColors } from '@/constants/macroyum-palette';
@@ -253,13 +253,13 @@ export default function SearchScreen() {
               </Text>
             )}
             {recentLogs.map((l) => (
-              <Pressable
+              <PressableScale
                 key={l.id}
                 onPress={() => router.push({ pathname: '/log-food', params: { again: l.id } })}
                 accessibilityRole="button"
                 accessibilityLabel={`Log ${l.name} again`}
                 accessibilityHint="Opens Log food with the same food and amount as last time"
-                style={({ pressed }) => [styles.recentRow, { backgroundColor: colors.card, borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+                style={[styles.recentRow, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                 <ProductImage url={l.imageUrl} kind={parseFoodKind(l.foodKind)} name={l.name} lookup={l.barcode ? savedImageLookup(l.barcode, l.name, l.brand, l.category) : undefined} size="small" style={styles.recentThumb} background={colors.chip} tint={colors.textSecondary} />
                 <View style={styles.rowText}>
                   <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{l.name}</Text>
@@ -268,7 +268,7 @@ export default function SearchScreen() {
                   </Text>
                 </View>
                 <SymbolView name={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }} size={22} tintColor={colors.primary} />
-              </Pressable>
+              </PressableScale>
             ))}
             {recent.length > 0 && (
               <Text accessibilityRole="header" style={[styles.recentHeading, { color: colors.text }]}>
@@ -276,19 +276,19 @@ export default function SearchScreen() {
               </Text>
             )}
             {recent.map((r) => (
-              <Pressable
+              <PressableScale
                 key={r.id}
                 onPress={() => openProduct(r.barcode, r.name)}
                 accessibilityRole="button"
                 accessibilityLabel={`${forMeal ? 'Add' : 'Log'} ${r.name ?? 'scanned product'}`}
-                style={({ pressed }) => [styles.recentRow, { backgroundColor: colors.card, borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+                style={[styles.recentRow, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
                 <ProductImage url={r.imageUrl} kind={parseFoodKind(r.foodKind)} name={r.name} lookup={savedImageLookup(r.barcode, r.name, r.brand)} size="small" style={styles.recentThumb} background={colors.chip} tint={colors.textSecondary} />
                 <View style={styles.rowText}>
                   <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{r.name ?? 'Name not listed'}</Text>
                   {r.brand && <Text style={[styles.small, { color: colors.textSecondary }]} numberOfLines={1}>{r.brand}</Text>}
                 </View>
                 <SymbolView name={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }} size={22} tintColor={colors.primary} />
-              </Pressable>
+              </PressableScale>
             ))}
           </ScrollView>
         )}
@@ -441,12 +441,12 @@ function ResultRow({
   const details = [brand ?? 'Brand not listed', quantity].filter(Boolean).join(' · ');
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${name ?? 'Name not listed'}. ${details}. ${score ? `Macroyum score ${score.score} out of 100${ranged ? `, likely between ${score.min} and ${score.max}` : ''}. ${scoreText}` : scoreText}${checkIngredients ? '. Check ingredients' : ''}`}
       accessibilityHint="Opens this food"
-      style={({ pressed }) => [styles.row, { backgroundColor: colors.card, borderColor: colors.cardBorder }, pressed && styles.pressed]}>
+      style={[styles.row, { backgroundColor: colors.card, borderColor: colors.cardBorder }]}>
       <ProductImage
         url={productPhotoUrl(product, 'small')}
         kind={foodKind(product)}
@@ -469,18 +469,18 @@ function ResultRow({
         </Text>
         {checkIngredients && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><StatusIcon status="caution" color={colors.errorText} size={13} /><Text style={[styles.small, styles.check, { color: colors.errorText }]}>Check ingredients</Text></View>}
         {onLog && (
-          <Pressable
+          <PressableScale
             onPress={onLog}
             accessibilityRole="button"
             accessibilityLabel={`Log ${name ?? 'this food'} as eaten`}
             hitSlop={6}
-            style={({ pressed }) => [styles.logButton, { borderColor: colors.primary, alignSelf: 'flex-start', marginTop: 4 }, pressed && styles.pressed]}>
+            style={[styles.logButton, { borderColor: colors.primary, alignSelf: 'flex-start', marginTop: 4 }]}>
             <Text style={[styles.logButtonText, { color: colors.primary }]}>+ Log food</Text>
-          </Pressable>
+          </PressableScale>
         )}
       </View>
       {score && <ScoreBadge score={score.score} approximate={ranged} calculated={score.kind === 'calculated'} colors={colors} />}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -680,7 +680,6 @@ const styles = StyleSheet.create({
   thumb: { width: 56, height: 56, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   rowText: { flex: 1, gap: 2 },
   rowName: { fontSize: 16, fontWeight: '600' },
-  pressed: { opacity: 0.85 },
   recent: { gap: Spacing.two, paddingBottom: Spacing.four },
   recentScroll: { flex: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
