@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Macroyum: each signed-in user can read, change and delete only their own data.
+//   users/{uid}                  allergies/foods to avoid, eating-habit settings, saved home-cooked meals
+//   users/{uid}/foodLogs/{logId} foods they logged as eaten (photos are never uploaded)
+// Everything else is denied. Paste into Firebase console → Firestore Database → Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['avoid', 'habits', 'meals', 'updatedAt'])
+        && (!('avoid' in request.resource.data) || (
+          request.resource.data.avoid.allergens is list && request.resource.data.avoid.allergens.size() <= 100
+          && request.resource.data.avoid.custom is list && request.resource.data.avoid.custom.size() <= 100))
+        && (!('habits' in request.resource.data) || (
+          request.resource.data.habits.hiddenTraits is list && request.resource.data.habits.hiddenTraits.size() <= 50
+          && request.resource.data.habits.notify is map))
+        && (!('meals' in request.resource.data) || (
+          request.resource.data.meals is list && request.resource.data.meals.size() <= 50));
+
+      match /foodLogs/{logId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['source', 'barcode', 'name', 'brand', 'imageUrl', 'foodKind', 'traits', 'category', 'eatenAt', 'servings', 'amount', 'unit', 'estimated', 'items', 'nutrition', 'note', 'createdAt'])
+          && request.resource.data.barcode is string && request.resource.data.barcode.size() <= 32
+          && request.resource.data.name is string && request.resource.data.name.size() <= 200
+          && request.resource.data.eatenAt is string && request.resource.data.eatenAt.size() <= 40
+          && request.resource.data.traits is list && request.resource.data.traits.size() <= 30
+          && (!('servings' in request.resource.data) || (request.resource.data.servings is number && request.resource.data.servings > 0 && request.resource.data.servings <= 20))
+          && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 300))
+          // source: product (from Open Food Facts), custom (the user's own entry) or meal (home-cooked, with items)
+          && (!('source' in request.resource.data) || request.resource.data.source in ['product', 'custom', 'meal'])
+          && (!('amount' in request.resource.data) || (request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 5000))
+          && (!('unit' in request.resource.data) || request.resource.data.unit in ['serving', 'g', 'ml'])
+          && (!('estimated' in request.resource.data) || request.resource.data.estimated is bool)
+          && (!('items' in request.resource.data) || (request.resource.data.items is list && request.resource.data.items.size() <= 30))
+          // nutrition: the product's listed values when logged, for the user's own Daily Health summaries
+          && (!('nutrition' in request.resource.data) || request.resource.data.nutrition is map);
+      }
+    }
+  }
+}

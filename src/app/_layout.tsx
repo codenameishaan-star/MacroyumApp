@@ -1,0 +1,34 @@
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useColorScheme } from 'react-native';
+
+import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { useAvoidListSync } from '@/lib/avoid-list';
+import { useReminderLifecycle } from '@/lib/suggestion-reminders';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const colorScheme = useColorScheme();
+  useAvoidListSync();
+  useReminderLifecycle();
+  return (
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <AnimatedSplashOverlay />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="product/[barcode]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="history" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="meal" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="log-food" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        <Stack.Screen name="account/sign-in" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="account/sign-up" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="account/avoid" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="preferences" options={{ presentation: 'modal' }} />
+      </Stack>
+    </ThemeProvider>
+  );
+}
