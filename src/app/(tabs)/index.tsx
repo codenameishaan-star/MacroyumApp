@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { routeForScan, ScanHistoryRow, type ScanRowColors } from '@/components/scan-history-row';
+import { routeForScan, SwipeableScanRow, type ScanRowColors } from '@/components/scan-history-row';
 import { TASTES, type Taste } from '@/components/taste-chip';
 import { Card, EmptyState, ListRow, PressableScale, SectionHeading, Skeleton } from '@/components/ui';
 import { Radius, Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
@@ -180,7 +180,7 @@ export default function HomeScreen() {
           {history.status === 'ready' && latest.length > 0 && (
             <View style={styles.list}>
               {latest.map((record) => (
-                <ScanHistoryRow key={record.id} record={record} colors={rowColors} onPress={() => router.push(routeForScan(record))} />
+                <SwipeableScanRow key={record.id} record={record} colors={rowColors} palette={c} onPress={() => router.push(routeForScan(record))} />
               ))}
             </View>
           )}

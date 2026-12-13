@@ -1,8 +1,8 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, ReduceMotion, useAnimatedRef } from 'react-native-reanimated';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ProductImage } from '@/components/product-image';
@@ -12,7 +12,7 @@ import { TasteChip } from '@/components/taste-chip';
 import { Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAppPrefs } from '@/lib/app-prefs';
-import { deleteAllLogs, portionText, retrySave, saveHabits, useFoodLog, type FoodLog } from '@/lib/food-log';
+import { deleteAllLogs, deleteLog, portionText, retrySave, saveHabits, useFoodLog, type FoodLog } from '@/lib/food-log';
 import type { FailReason } from '@/lib/log-outbox';
 import { findRecommendations, MIN_FOODS_WITH_FLAVOR_INFO, summarize, type Recommendation } from '@/lib/habits';
 import { foodKind, parseFoodKind, productPhotoUrl } from '@/lib/product-photo';
@@ -21,6 +21,9 @@ import type { TraitId } from '@/lib/taste-match';
 import { imageLookupFor, savedImageLookup } from '@/lib/food-image-store';
 import { CollapsingScreen } from '@/components/collapsing-header';
 import { WeekStrip } from '@/components/charts';
+import { rowA11yActions, showRowMenu, SwipeRow, type RowAction } from '@/components/swipe-row';
+import { PressableScale } from '@/components/ui';
+import { haptic } from '@/lib/motion';
 
 const DAYS_SHOWN_STEP = 7;
 
@@ -106,16 +109,46 @@ export default function HabitsScreen() {
       },
     ]);
 
+  // The saved banner arrives with a success tap.
+  useEffect(() => {
+    if (saved) haptic.success();
+  }, [saved]);
+
+  const confirmDelete = (l: FoodLog) => {
+    const run = () =>
+      void deleteLog(l.id)
+        .then(() => haptic.success())
+        .catch(() => Alert.alert('Couldn’t delete', 'Check your connection and try again.'));
+    const message = `${l.name} is removed from your diary. This can’t be undone.`;
+    // Alerts don't show on web; use the browser's confirm there.
+    if (Platform.OS === 'web') return globalThis.confirm?.(`Delete this entry? ${message}`) && run();
+    Alert.alert('Delete this entry?', message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: run },
+    ]);
+  };
+  const rowActions = (l: FoodLog): { edit: RowAction; again: RowAction; remove: RowAction } => ({
+    edit: { label: 'Edit', icon: { ios: 'pencil', android: 'edit', web: 'edit' }, onPress: () => router.push({ pathname: '/log-food', params: { id: l.id } }) },
+    again: { label: 'Log again', icon: { ios: 'arrow.clockwise', android: 'replay', web: 'replay' }, onPress: () => router.push({ pathname: '/log-food', params: { again: l.id } }) },
+    remove: { label: 'Delete', icon: { ios: 'trash', android: 'delete', web: 'delete' }, onPress: () => confirmDelete(l), destructive: true },
+  });
+
   const todayCount = summary?.days[0] && dayLabel(summary.days[0].date) === 'Today' ? summary.days[0].logs.length : 0;
 
   return (
     <CollapsingScreen title="Food Tracking" subtitle="Optional. A simple diary of what you eat — not medical or dietary advice." colors={colors} contentStyle={styles.content} scrollRef={scrollRef}>
 
         {saved ? (
-          <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.savedBanner, { backgroundColor: colors.primary }]}>
+          <Animated.View
+            key={saved}
+            entering={FadeInDown.springify().damping(16).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOut.reduceMotion(ReduceMotion.System)}
+            accessibilityLiveRegion="polite"
+            accessibilityRole="alert"
+            style={[styles.savedBanner, { backgroundColor: colors.primary }]}>
             <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} tintColor={colors.onPrimary} />
             <Text style={[Type.small, styles.savedText, { color: colors.onPrimary }]} numberOfLines={2}>{saved}</Text>
-          </View>
+          </Animated.View>
         ) : null}
 
         {/* Add food: search (with optional photo) or scan */}
@@ -239,14 +272,20 @@ export default function HabitsScreen() {
                       <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>{dayLabel(day.date)}</Text>
                       <Text style={[Type.small, { color: colors.textSecondary }]}>{day.logs.length} {day.logs.length === 1 ? 'entry' : 'entries'}</Text>
                     </View>
-                    {day.logs.map((l) => (
+                    {day.logs.map((l) => {
+                      const a = rowActions(l);
+                      return (
                       <View key={l.id}>
-                      <Pressable
-                        onPress={() => router.push({ pathname: '/log-food', params: { id: l.id } })}
+                      <SwipeRow left={a.again} right={a.remove} colors={colors}>
+                      <PressableScale
+                        onPress={a.edit.onPress}
+                        onLongPress={() => showRowMenu(l.name, [a.edit, a.again, a.remove])}
+                        scaleTo={0.985}
                         accessibilityRole="button"
                         accessibilityLabel={`${l.name}, ${timeLabel(l.eatenAt)}, ${STATE_LABEL[l.saveState ?? 'saved']}`}
-                        accessibilityHint="Edit or delete this entry"
-                        style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                        accessibilityHint="Opens it to edit. Swipe or long-press for more actions."
+                        {...rowA11yActions([a.again, a.remove])}
+                        style={[styles.row, { backgroundColor: colors.card }]}>
                         <ProductImage url={l.imageUrl} kind={parseFoodKind(l.foodKind)} name={l.name} lookup={l.barcode ? savedImageLookup(l.barcode, l.name, l.brand, l.category) : undefined} size="small" style={styles.thumb} background={colors.chip} tint={colors.textSecondary} />
                         <View style={styles.rowText}>
                           <Text style={[styles.rowName, { color: colors.text }]} numberOfLines={1}>{l.name}</Text>
@@ -258,10 +297,12 @@ export default function HabitsScreen() {
                           <SaveStatus log={l} colors={colors} />
                         </View>
                         <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={14} tintColor={colors.textSecondary} />
-                      </Pressable>
+                      </PressableScale>
+                      </SwipeRow>
                       {l.saveState === 'failed' && <RetryButton id={l.id} name={l.name} colors={colors} />}
                       </View>
-                    ))}
+                      );
+                    })}
                   </View>
                 ))}
                 {summary.days.length > daysShown && (

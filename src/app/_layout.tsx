@@ -24,7 +24,11 @@ export default function RootLayout() {
         <Stack.Screen name="history" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="search" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="meal" options={{ animation: 'slide_from_right' }} />
-        <Stack.Screen name="log-food" options={{ presentation: 'modal' }} />
+        {/* A native sheet that can be pulled between most and full height; the diary stays visible above it. */}
+        <Stack.Screen
+          name="log-food"
+          options={{ presentation: 'formSheet', sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, sheetCornerRadius: 28, sheetExpandsWhenScrolledToEdge: true }}
+        />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="account/sign-in" options={{ presentation: 'modal' }} />
         <Stack.Screen name="account/sign-up" options={{ presentation: 'modal' }} />

@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { NUTRI_COLORS } from '@/components/nutrition-facts';
 import { ProductImage } from '@/components/product-image';
@@ -8,6 +8,21 @@ import { Spacing } from '@/constants/theme';
 import { parseFoodKind } from '@/lib/product-photo';
 import type { ScanRecord } from '@/lib/scan-history';
 import { savedImageLookup } from '@/lib/food-image-store';
+import { rowA11yActions, showRowMenu, SwipeRow, type RowAction } from '@/components/swipe-row';
+import { PressableScale } from '@/components/ui';
+import type { PaletteColors } from '@/constants/macroyum-palette';
+import { deleteScan } from '@/lib/scan-history';
+
+/** A saved scan with swipe-to-delete and a long-press menu (Open, Delete). */
+export function SwipeableScanRow({ record, colors, palette, onPress }: { record: ScanRecord; colors: ScanRowColors; palette: PaletteColors; onPress: () => void }) {
+  const open: RowAction = { label: 'Open', icon: { ios: 'arrow.up.right', android: 'open_in_new', web: 'open_in_new' }, onPress };
+  const remove: RowAction = { label: 'Delete', icon: { ios: 'trash', android: 'delete', web: 'delete' }, onPress: () => deleteScan(record.id), destructive: true };
+  return (
+    <SwipeRow right={remove} colors={palette}>
+      <ScanHistoryRow record={record} colors={colors} onPress={onPress} onLongPress={() => showRowMenu(describe(record).title, [open, remove])} actions={[remove]} />
+    </SwipeRow>
+  );
+}
 
 export type ScanRowColors = {
   surface: string;
@@ -26,10 +41,15 @@ export function ScanHistoryRow({
   record,
   colors,
   onPress,
+  onLongPress,
+  actions,
 }: {
   record: ScanRecord;
   colors: ScanRowColors;
   onPress: () => void;
+  onLongPress?: () => void;
+  /** Extra screen-reader actions (e.g. Delete). */
+  actions?: RowAction[];
 }) {
   const when = formatScanTime(record.scannedAt);
   const { title, subtitle } = describe(record);
@@ -50,16 +70,15 @@ export function ScanHistoryRow({
     .join('. ');
 
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      onLongPress={onLongPress}
+      scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={a11y}
       accessibilityHint={record.status === 'found' ? 'Opens the product details' : 'Opens this scan'}
-      style={({ pressed }) => [
-        styles.row,
-        { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0 4px 12px ${colors.shadow}` },
-        pressed && styles.pressed,
-      ]}>
+      {...(actions?.length ? rowA11yActions(actions) : {})}
+      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border, boxShadow: `0 4px 12px ${colors.shadow}` }]}>
       {record.status === 'found' ? (
         <ProductImage
           url={record.imageUrl}
@@ -117,7 +136,7 @@ export function ScanHistoryRow({
         weight="bold"
         tintColor={colors.muted}
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -237,9 +256,5 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 12,
     fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.99 }],
   },
 });

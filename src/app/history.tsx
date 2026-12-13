@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
-import { routeForScan, ScanHistoryRow, type ScanRowColors } from '@/components/scan-history-row';
+import { routeForScan, SwipeableScanRow, type ScanRowColors } from '@/components/scan-history-row';
 import { EmptyState, LoadingState, ScreenHeader } from '@/components/ui';
 import { Type, usePalette } from '@/constants/macroyum-palette';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -78,7 +78,7 @@ export default function HistoryScreen() {
         <FlatList
           data={history.records}
           keyExtractor={(record) => record.id}
-          renderItem={({ item }) => <ScanHistoryRow record={item} colors={rowColors} onPress={() => router.push(routeForScan(item))} />}
+          renderItem={({ item }) => <SwipeableScanRow record={item} colors={rowColors} palette={colors} onPress={() => router.push(routeForScan(item))} />}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListFooterComponent={

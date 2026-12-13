@@ -198,6 +198,13 @@ function updateRecord(id: string, update: (record: ScanRecord) => ScanRecord) {
   void ensureHistoryLoaded().then(persist);
 }
 
+/** Removes one saved scan from this phone. */
+export function deleteScan(id: string) {
+  if (!state.records.some((r) => r.id === id)) return;
+  setState({ records: state.records.filter((r) => r.id !== id) });
+  void ensureHistoryLoaded().then(persist);
+}
+
 /** The lookup found the product: store only the details that are actually present. */
 export function markScanFound(id: string, product: OffProduct) {
   updateRecord(id, (r) => ({

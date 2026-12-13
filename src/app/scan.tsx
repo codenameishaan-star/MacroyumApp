@@ -1,14 +1,17 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useRouter, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
 import { recordScan } from '@/lib/scan-history';
+import { GlassSurface, hasGlass, PressableScale } from '@/components/ui';
+import { haptic, SPRING } from '@/lib/motion';
 
 // Common retail food barcodes.
 const FOOD_BARCODE_TYPES = ['ean13', 'ean8', 'upc_a', 'upc_e'] as const;
@@ -38,6 +41,7 @@ export default function ScanScreen() {
       if (scanLock.current) return;
       scanLock.current = true;
       setHasScanned(true);
+      haptic.success();
       // Save this scan once (inside the lock), then let the product screen fill in its details.
       const scanId = recordScan(data);
       // Replace the scanner so closing the product screen returns to Home.
@@ -79,20 +83,18 @@ export default function ScanScreen() {
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
         {/* Top bar */}
         <View style={styles.topBar}>
-          <Pressable
+          <PressableScale
             onPress={goHome}
+            haptic="tap"
+            scaleTo={0.9}
             accessibilityRole="button"
             accessibilityLabel="Close scanner"
             accessibilityHint="Returns to the home screen"
-            hitSlop={8}
-            style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}>
-            <SymbolView
-              name={{ ios: 'xmark', android: 'close', web: 'close' }}
-              size={20}
-              weight="bold"
-              tintColor="#FFFFFF"
-            />
-          </Pressable>
+            hitSlop={8}>
+            <GlassSurface colors={colors} interactive tint={hasGlass() ? undefined : 'rgba(0, 0, 0, 0.55)'} style={styles.closeButton}>
+              <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={20} weight="bold" tintColor="#FFFFFF" />
+            </GlassSurface>
+          </PressableScale>
           <Text style={styles.topTitle} accessibilityRole="header">
             Scan a food
           </Text>
@@ -101,13 +103,44 @@ export default function ScanScreen() {
 
         {/* Viewfinder */}
         <View style={styles.viewfinderArea} pointerEvents="none">
-          <View style={[styles.viewfinder, { borderColor: colors.accent }]} />
+          <Viewfinder locked={hasScanned} color={colors.accent} />
           <Text style={styles.hint} accessibilityLiveRegion="polite">
             {hasScanned ? 'Barcode found — opening product…' : 'Line up the barcode inside the frame'}
           </Text>
         </View>
       </SafeAreaView>
     </View>
+  );
+}
+
+const CORNERS = [
+  { top: 0, left: 0, borderTopWidth: 5, borderLeftWidth: 5, borderTopLeftRadius: 24 },
+  { top: 0, right: 0, borderTopWidth: 5, borderRightWidth: 5, borderTopRightRadius: 24 },
+  { bottom: 0, left: 0, borderBottomWidth: 5, borderLeftWidth: 5, borderBottomLeftRadius: 24 },
+  { bottom: 0, right: 0, borderBottomWidth: 5, borderRightWidth: 5, borderBottomRightRadius: 24 },
+] as const;
+
+/**
+ * Four corner brackets that breathe gently while searching and close in on the barcode once one is
+ * read. Still (but still changing colour) with Reduce Motion on.
+ */
+function Viewfinder({ locked, color }: { locked: boolean; color: string }) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (locked) {
+      scale.value = withSpring(0.9, SPRING);
+      return;
+    }
+    const t = { duration: 1100, reduceMotion: ReduceMotion.System };
+    scale.value = withRepeat(withSequence(withTiming(1.04, t), withTiming(1, t)), -1);
+  }, [locked, scale]);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View style={[styles.viewfinder, animated]}>
+      {CORNERS.map((c, i) => (
+        <View key={i} style={[styles.corner, c, { borderColor: locked ? '#FFFFFF' : color }]} />
+      ))}
+    </Animated.View>
   );
 }
 
@@ -180,7 +213,6 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -205,8 +237,11 @@ const styles = StyleSheet.create({
     width: '85%',
     maxWidth: 340,
     aspectRatio: 1.6,
-    borderWidth: 4,
-    borderRadius: 24,
+  },
+  corner: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
   },
   hint: {
     color: '#FFFFFF',
