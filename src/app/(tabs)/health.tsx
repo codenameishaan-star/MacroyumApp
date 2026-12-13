@@ -16,6 +16,7 @@ import { useFoodLog, type FoodLog } from '@/lib/food-log';
 import { getMacroyumScore } from '@/lib/macroyum-score';
 import {
   comparable,
+  dayKey,
   nutritionSnapshot,
   parseDayKey,
   periodOf,
@@ -31,6 +32,8 @@ import {
 import { lookupProducts } from '@/lib/open-food-facts';
 import { isLiquid } from '@/lib/portions';
 import { CollapsingScreen } from '@/components/collapsing-header';
+import { Bars, Meter, Ring, useCountUp } from '@/components/charts';
+import { barsSummary, entriesOverPeriod } from '@/lib/chart-math';
 
 const KINDS: { kind: PeriodKind; label: string; noun: string }[] = [
   { kind: 'day', label: 'Day', noun: 'day' },
@@ -149,6 +152,7 @@ export default function HealthScreen() {
           <>
             <AgeCard ageGroup={ageGroup} colors={colors} />
             <CoverageCard summary={summary} isCurrent={isCurrent} usingCurrentValues={usingCurrentValues} fetchState={fetchState} colors={colors} />
+            {period.kind !== 'day' && summary.entries > 0 && ready && <ActivityCard logs={ready.logs} period={period} now={now} colors={colors} />}
 
             {summary.entries === 0 ? (
               <EmptyState
@@ -273,6 +277,39 @@ function CoverageCard({ summary, isCurrent, usingCurrentValues, fetchState, colo
   );
 }
 
+/** Entries per day (or month, for a year), with the chosen bar's entries listed underneath. */
+function ActivityCard({ logs, period, now, colors }: { logs: readonly FoodLog[]; period: Period; now: Date; colors: PaletteColors }) {
+  const [selected, setSelected] = useState<string | undefined>();
+  const points = useMemo(() => entriesOverPeriod(logs.map((l) => l.eatenAt), period, now), [logs, period, now.toDateString()]);
+  const byMonth = period.kind === 'year';
+  const picked = points.find((p) => p.key === selected);
+  const pickedLogs = picked
+    ? logs
+        .filter((l) => {
+          const t = new Date(l.eatenAt);
+          return byMonth ? t.getFullYear() === picked.date.getFullYear() && t.getMonth() === picked.date.getMonth() : dayKey(t) === picked.key;
+        })
+        .sort((a, b) => a.eatenAt.localeCompare(b.eatenAt))
+    : [];
+  return (
+    <Card colors={colors}>
+      <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>{byMonth ? 'Entries per month' : 'Entries per day'}</Text>
+      <Bars points={points} selected={selected} onSelect={(k) => setSelected((s) => (s === k ? undefined : k))} summary={barsSummary(points, byMonth ? 'month' : 'day')} colors={colors} />
+      {picked && (
+        <View style={styles.picked} accessibilityLiveRegion="polite">
+          <Text style={[Type.small, styles.bold, { color: colors.text }]}>{`${picked.longLabel}: ${picked.value} ${plural(picked.value, 'entry', 'entries')}`}</Text>
+          {pickedLogs.slice(0, 8).map((l) => (
+            <Text key={l.id} style={[Type.small, { color: colors.textSecondary }]} numberOfLines={1}>
+              {`${byMonth ? new Date(l.eatenAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : new Date(l.eatenAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} · ${l.name}`}
+            </Text>
+          ))}
+          {pickedLogs.length > 8 && <Text style={[Type.small, { color: colors.textSecondary }]}>{`and ${pickedLogs.length - 8} more`}</Text>}
+        </View>
+      )}
+    </Card>
+  );
+}
+
 const CONFIDENCE_TEXT = {
   high: 'High: most entries had an amount and a score, with few estimates.',
   medium: 'Medium: some entries couldn’t be scored or rest on estimates.',
@@ -286,11 +323,15 @@ function ScoreCard({ summary, previous, colors }: { summary: PeriodSummary; prev
       <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>Nutrition score of your logged foods</Text>
       {s ? (
         <>
-          <View style={styles.scoreRow} accessible accessibilityLabel={`${s.value} out of 100. Confidence ${s.confidence}.`}>
-            <Text style={[styles.scoreValue, { color: colors.text }]}>{s.value}</Text>
-            <Text style={[Type.body, { color: colors.textSecondary }]}>/ 100</Text>
-            <View style={[styles.pill, { backgroundColor: colors.chip }]}>
-              <Text style={[Type.small, styles.bold, { color: colors.text }]}>{`${cap(s.confidence)} confidence`}</Text>
+          <View style={styles.scoreRow}>
+            <Ring fraction={s.value / 100} size={112} stroke={11} color={colors.primary} track={colors.chip} label={`Score ${s.value} out of 100. ${cap(s.confidence)} confidence.`}>
+              <ScoreNumber value={s.value} colors={colors} />
+            </Ring>
+            <View style={[styles.flex, styles.scoreSide]}>
+              <View style={[styles.pill, { backgroundColor: colors.chip }]}>
+                <Text style={[Type.small, styles.bold, { color: colors.text }]}>{`${cap(s.confidence)} confidence`}</Text>
+              </View>
+              <Text style={[Type.small, { color: colors.textSecondary }]}>{`From ${s.scored} of ${summary.entries} ${plural(summary.entries, 'entry', 'entries')}`}</Text>
             </View>
           </View>
           <Text style={[Type.small, { color: colors.text }]}>
@@ -310,6 +351,16 @@ function ScoreCard({ summary, previous, colors }: { summary: PeriodSummary; prev
         </Text>
       )}
     </Card>
+  );
+}
+
+function ScoreNumber({ value, colors }: { value: number; colors: PaletteColors }) {
+  const shown = useCountUp(value);
+  return (
+    <View style={styles.ringCenter}>
+      <Text style={[styles.scoreValue, { color: colors.text }]}>{shown}</Text>
+      <Text style={[Type.small, { color: colors.textSecondary }]}>/ 100</Text>
+    </View>
   );
 }
 
@@ -345,6 +396,9 @@ function NutrientSections({ summary, previous, colors }: { summary: PeriodSummar
   );
 }
 
+/** Groups where the amount was compared with a reference, so a meter against it is meaningful. */
+const COMPARED: Assessment[] = ['met', 'below', 'nearLimit', 'withinLimit'];
+
 function amount(v: number, unit: string) {
   return `${formatNumber(v)} ${unit}`;
 }
@@ -370,6 +424,12 @@ function NutrientRow({ n, prev, kind, first, colors }: { n: NutrientSummary; pre
         <View style={styles.flex}>
           <Text style={[Type.body, styles.bold, { color: colors.text }]}>{info.label}</Text>
           <Text style={[Type.small, { color: colors.text }]}>{value}</Text>
+          {info.reference !== undefined && n.known > 0 && COMPARED.includes(n.assessment) && (
+            <View style={styles.meterRow}>
+              <Meter value={n.perLoggedDay} reference={info.reference} colors={colors} />
+              <Text style={[Type.small, { color: colors.textSecondary }]}>{`${info.kind === 'limit' ? 'Limit' : 'Reference'} ${amount(info.reference, info.unit)} a day (marker)`}</Text>
+            </View>
+          )}
           <Text style={[Type.small, { color: colors.textSecondary }]}>
             {`Listed for ${n.known} of ${n.entries} ${plural(n.entries, 'entry', 'entries')}${n.estimated ? ` · ${n.estimated} from photo-estimated amounts` : ''}`}
           </Text>
@@ -435,6 +495,7 @@ const styles = StyleSheet.create({
   navCenter: { flex: 1, gap: 2 },
   navButton: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
+  ringCenter: { alignItems: 'center' },
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   flex: { flex: 1, gap: 2 },
   link: { textDecorationLine: 'underline', fontWeight: '600' },
@@ -442,8 +503,11 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '600' },
   meter: { height: 6, borderRadius: 3, overflow: 'hidden' },
   meterFill: { height: 6, borderRadius: 3 },
-  scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: Spacing.two, flexWrap: 'wrap' },
-  scoreValue: { fontSize: 40, fontWeight: '600' },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  scoreSide: { gap: Spacing.two, alignItems: 'flex-start' },
+  scoreValue: { fontSize: 34, lineHeight: 38, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  meterRow: { gap: 6, paddingVertical: 4 },
+  picked: { gap: 4, paddingTop: Spacing.one },
   pill: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 999 },
   group: { gap: Spacing.two },
   nutrient: { paddingVertical: Spacing.two },

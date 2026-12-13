@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { routeForScan, ScanHistoryRow, type ScanRowColors } from '@/components/scan-history-row';
 import { TASTES, type Taste } from '@/components/taste-chip';
-import { Card, EmptyState, SectionHeading, Skeleton } from '@/components/ui';
+import { Card, EmptyState, ListRow, PressableScale, SectionHeading, Skeleton } from '@/components/ui';
 import { Radius, Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { markWelcomeSeen, useAppPrefs } from '@/lib/app-prefs';
@@ -15,6 +15,8 @@ import { useAuth } from '@/lib/auth';
 import { reloadHistory, useScanHistory } from '@/lib/scan-history';
 import { toggleTastePreference, useTasteState } from '@/lib/taste-store';
 import { enter as enterAt } from '@/lib/motion';
+import { useFoodLog } from '@/lib/food-log';
+import { dayKey } from '@/lib/nutrition-summary';
 
 const HOME_SCAN_COUNT = 3;
 
@@ -103,30 +105,38 @@ export default function HomeScreen() {
               accessibilityHint="Type a food or brand, then press search"
               style={[styles.searchInput, { color: c.text }]}
             />
-            <Pressable
+            <PressableScale
               onPress={search}
+              haptic="tap"
+              scaleTo={0.9}
               accessibilityRole="button"
               accessibilityLabel="Search"
               hitSlop={6}
-              style={({ pressed }) => [styles.searchGo, { backgroundColor: c.primary }, pressed && styles.pressed]}>
+              style={[styles.searchGo, { backgroundColor: c.primary }]}>
               <SymbolView name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }} size={16} weight="semibold" tintColor={c.onPrimary} />
-            </Pressable>
+            </PressableScale>
           </View>
 
-          <Pressable
+          <PressableScale
             onPress={openScanner}
+            haptic="press"
             accessibilityRole="button"
             accessibilityLabel="Scan barcode"
             accessibilityHint="Opens the camera to scan a food barcode"
-            style={({ pressed }) => [styles.scanButton, { backgroundColor: c.accent }, pressed && styles.pressed]}>
+            style={[styles.scanButton, { backgroundColor: c.accent }]}>
             <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} tintColor={c.onAccent} />
             <Text style={[styles.scanText, { color: c.onAccent }]}>Scan barcode</Text>
-          </Pressable>
+          </PressableScale>
           <Text style={[Type.small, styles.center, { color: c.textSecondary }]}>Product data from Open Food Facts</Text>
         </Animated.View>
 
+        {/* Today, from the signed-in user's food log */}
+        <Animated.View entering={enter(2)}>
+          <TodayCard colors={c} />
+        </Animated.View>
+
         {/* Recent scans (real, saved on this phone) */}
-        <Animated.View entering={enter(2)} style={styles.section}>
+        <Animated.View entering={enter(3)} style={styles.section}>
           <SectionHeading
             title="Recent scans"
             colors={c}
@@ -190,7 +200,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Taste picks used to rank similar foods */}
-        <Animated.View entering={enter(3)} style={styles.section}>
+        <Animated.View entering={enter(4)} style={styles.section}>
           <SectionHeading title="Flavors you love" colors={c} />
           <Text style={[Type.small, { color: c.textSecondary }]}>Optional. Used to rank taste matches on product pages.</Text>
           <View style={styles.chips}>
@@ -201,6 +211,53 @@ export default function HomeScreen() {
         </Animated.View>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const SAVE_LABEL = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved' } as const;
+
+/** What's logged today, the latest entry's save state, and a way into Daily Health. Signed-in only. */
+function TodayCard({ colors }: { colors: PaletteColors }) {
+  const router = useRouter();
+  const log = useFoodLog();
+  if (log.status !== 'ready') return null;
+  const today = dayKey(new Date());
+  const todays = log.logs.filter((l) => dayKey(new Date(l.eatenAt)) === today);
+  const latest = todays[0];
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return (
+    <Card colors={colors}>
+      <View style={styles.todayHead}>
+        <View style={styles.flex}>
+          <Text style={[Type.label, { color: colors.brandText }]}>Today</Text>
+          <Text accessibilityRole="header" style={[Type.heading, { color: colors.text }]}>
+            {todays.length === 0 ? 'Nothing logged yet' : `${todays.length} ${todays.length === 1 ? 'entry' : 'entries'} logged`}
+          </Text>
+        </View>
+        <PressableScale
+          onPress={() => router.push('/search?mode=log' as Href)}
+          haptic="press"
+          scaleTo={0.9}
+          accessibilityRole="button"
+          accessibilityLabel="Log food"
+          style={[styles.todayAdd, { backgroundColor: colors.primary }]}>
+          <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} size={20} weight="semibold" tintColor={colors.onPrimary} />
+        </PressableScale>
+      </View>
+      {latest && (
+        <Text style={[Type.small, { color: colors.textSecondary }]} numberOfLines={2}>
+          {`Latest: ${latest.name}, ${time(latest.eatenAt)} · `}
+          <Text style={[styles.bold, { color: latest.saveState === 'failed' ? colors.errorText : colors.textSecondary }]}>{SAVE_LABEL[latest.saveState ?? 'saved']}</Text>
+        </Text>
+      )}
+      <ListRow
+        icon={{ ios: 'chart.bar', android: 'insights', web: 'insights' }}
+        title="Daily Health"
+        detail="Summaries of the foods you log"
+        onPress={() => router.navigate('/health' as Href)}
+        colors={colors}
+      />
+    </Card>
   );
 }
 
@@ -283,4 +340,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44, paddingHorizontal: Spacing.three, borderRadius: Radius.pill, borderWidth: 1 },
   chipText: { fontSize: 15, fontWeight: '500' },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
+  todayHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  todayAdd: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  bold: { fontWeight: '600' },
 });

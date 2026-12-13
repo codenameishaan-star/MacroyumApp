@@ -1,6 +1,7 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
@@ -19,6 +20,7 @@ import { syncReminder } from '@/lib/suggestion-reminders';
 import type { TraitId } from '@/lib/taste-match';
 import { imageLookupFor, savedImageLookup } from '@/lib/food-image-store';
 import { CollapsingScreen } from '@/components/collapsing-header';
+import { WeekStrip } from '@/components/charts';
 
 const DAYS_SHOWN_STEP = 7;
 
@@ -41,6 +43,18 @@ export default function HabitsScreen() {
   }, [saved, router]);
 
   const ready = log.status === 'ready' ? log : null;
+
+  // Week strip → diary: remember where each day sits so a tap can scroll to it.
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const diaryY = useRef(0);
+  const dayY = useRef(new Map<string, number>());
+  const pendingDay = useRef<string | null>(null);
+  const scrollToDay = (key: string) => {
+    const y = dayY.current.get(key);
+    if (y === undefined) return false;
+    scrollRef.current?.scrollTo({ y: Math.max(0, diaryY.current + y - 96), animated: true });
+    return true;
+  };
   const summary = useMemo(() => (ready ? summarize(ready.logs, ready.habits.hiddenTraits) : null), [ready]);
   const likedKey = summary?.liked.map((t) => t.id).join(',') ?? '';
   const logsKey = ready?.logs.map((l) => l.barcode).join(',') ?? '';
@@ -95,7 +109,7 @@ export default function HabitsScreen() {
   const todayCount = summary?.days[0] && dayLabel(summary.days[0].date) === 'Today' ? summary.days[0].logs.length : 0;
 
   return (
-    <CollapsingScreen title="Food Tracking" subtitle="Optional. A simple diary of what you eat — not medical or dietary advice." colors={colors} contentStyle={styles.content}>
+    <CollapsingScreen title="Food Tracking" subtitle="Optional. A simple diary of what you eat — not medical or dietary advice." colors={colors} contentStyle={styles.content} scrollRef={scrollRef}>
 
         {saved ? (
           <View accessibilityLiveRegion="polite" accessibilityRole="alert" style={[styles.savedBanner, { backgroundColor: colors.primary }]}>
@@ -187,6 +201,21 @@ export default function HabitsScreen() {
 
             <UnsavedNotice logs={ready.logs} colors={colors} />
 
+            <Card colors={colors}>
+              <WeekStrip
+                eatenAt={ready.logs.map((l) => l.eatenAt)}
+                onSelectDay={(key) => {
+                  if (scrollToDay(key)) return;
+                  // Older day not rendered yet: show more days, then scroll once it's laid out.
+                  const index = summary.days.findIndex((d) => d.key === key);
+                  if (index < 0) return;
+                  pendingDay.current = key;
+                  setDaysShown(Math.ceil((index + 1) / DAYS_SHOWN_STEP) * DAYS_SHOWN_STEP);
+                }}
+                colors={colors}
+              />
+            </Card>
+
             <SectionHeading title="Food diary" colors={colors} />
             {summary.days.length === 0 ? (
               <EmptyState
@@ -196,9 +225,16 @@ export default function HabitsScreen() {
                 colors={colors}
               />
             ) : (
+              <View onLayout={(e) => (diaryY.current = e.nativeEvent.layout.y)}>
               <Card colors={colors}>
                 {summary.days.slice(0, daysShown).map((day, i) => (
-                  <View key={day.key} style={[styles.day, i > 0 && { borderTopColor: colors.cardBorder, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.three }]}>
+                  <View
+                    key={day.key}
+                    onLayout={(e) => {
+                      dayY.current.set(day.key, e.nativeEvent.layout.y);
+                      if (pendingDay.current === day.key && scrollToDay(day.key)) pendingDay.current = null;
+                    }}
+                    style={[styles.day, i > 0 && { borderTopColor: colors.cardBorder, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: Spacing.three }]}>
                     <View style={styles.dayHeader}>
                       <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>{dayLabel(day.date)}</Text>
                       <Text style={[Type.small, { color: colors.textSecondary }]}>{day.logs.length} {day.logs.length === 1 ? 'entry' : 'entries'}</Text>
@@ -232,6 +268,7 @@ export default function HabitsScreen() {
                   <ActionButton label="Show earlier days" variant="secondary" onPress={() => setDaysShown((n) => n + DAYS_SHOWN_STEP)} colors={colors} />
                 )}
               </Card>
+              </View>
             )}
 
             {summary.frequent.length > 0 && (

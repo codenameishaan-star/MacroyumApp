@@ -4,6 +4,14 @@ import type { PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
 import { getOfficialNutriScore } from '@/lib/macroyum-score';
 import { NUTRITION_FACTS, type OffNutriments, type OffProduct } from '@/lib/open-food-facts';
+import { NUTRIENTS } from '@/lib/nutrient-references';
+
+/** Share of the FDA Daily Value in 100 g/ml, for nutrients that have one (whole percent), else undefined. */
+export function percentDailyValue(key: string, per100: number | undefined): number | undefined {
+  const info = NUTRIENTS.find((n) => n.key === key);
+  if (per100 === undefined || !info?.reference) return undefined;
+  return Math.round(((per100 * info.factor) / info.reference) * 100);
+}
 
 /** Nutrition facts table: only nutrients present in the data, with units and basis. */
 export function NutritionTable({ product, colors }: { product: OffProduct; colors: PaletteColors }) {
@@ -63,10 +71,18 @@ export function NutritionTable({ product, colors }: { product: OffProduct; color
           {hasServing && (
             <Text style={[styles.value, { color: colors.text }]}>{formatAmount(row.perServing, row.unit)}</Text>
           )}
+          {percentDailyValue(row.key, row.per100) !== undefined && (
+            <View style={styles.dv}>
+              <View style={[styles.dvTrack, { backgroundColor: colors.chip }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <View style={[styles.dvFill, { width: `${Math.min(100, percentDailyValue(row.key, row.per100)!)}%`, backgroundColor: colors.primary }]} />
+              </View>
+              <Text style={[styles.dvText, { color: colors.textSecondary }]}>{`${percentDailyValue(row.key, row.per100)}% of the Daily Value in 100 ${per100Basis(product).includes('ml') ? 'ml' : 'g'}`}</Text>
+            </View>
+          )}
         </View>
       ))}
       <Text style={[styles.note, { color: colors.textSecondary }]}>
-        “—” means the value isn’t listed. Values as recorded in Open Food Facts.
+        “—” means the value isn’t listed. Values as recorded in Open Food Facts. Daily Values are the FDA’s general reference amounts for a day, shown per 100 g or ml rather than per serving.
       </Text>
     </View>
   );
@@ -141,8 +157,13 @@ function formatAmount(value: number | undefined, unit: string): string {
 }
 
 const styles = StyleSheet.create({
+  dv: { flexBasis: '100%', gap: 4, paddingTop: 4 },
+  dvTrack: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  dvFill: { height: 4, borderRadius: 2 },
+  dvText: { fontSize: 12, lineHeight: 16 },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     paddingVertical: Spacing.two + 2,
     gap: Spacing.two,

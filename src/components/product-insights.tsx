@@ -53,6 +53,7 @@ import { useAppPrefs, type Diet } from '@/lib/app-prefs';
 import { foodKind, productPhotoUrl } from '@/lib/product-photo';
 import { conflictsWithDiet, dietFlags, GOALS, hasDiet, type DietFlag } from '@/lib/diet';
 import { imageLookupFor } from '@/lib/food-image-store';
+import { Ring, useCountUp } from '@/components/charts';
 
 const DISCLAIMER =
   'The Macroyum Nutrition Score is a general comparison estimate, not medical advice, and not a judgement on whether a food is healthy for everyone.';
@@ -740,20 +741,11 @@ function ScoreValue({ score, colors }: { score: MacroyumScore; colors: PaletteCo
   const ranged = score.min !== score.max;
   const label = `${KIND_LABEL[score.kind]} score ${score.score} out of 100${ranged ? `, likely between ${score.min} and ${score.max}` : ''}, ${score.confidence} confidence`;
   return (
-    <View accessible accessibilityLabel={label}>
-      <Text style={[styles.scoreValue, { color: colors.text }]}>
-        {ranged ? '≈' : ''}
-        {score.score}
-        <Text style={[styles.metricOutOf, { color: colors.textSecondary }]}> / 100</Text>
-      </Text>
-      <View style={[styles.barTrack, { backgroundColor: colors.card }]}>
-        {ranged && (
-          <View
-            style={[styles.barRange, { left: `${score.min}%`, width: `${Math.max(score.max - score.min, 2)}%`, backgroundColor: colors.cardBorder }]}
-          />
-        )}
-        <View style={[styles.barFill, { width: `${Math.max(score.score, 2)}%`, backgroundColor: colors.primary }]} />
-      </View>
+    <View accessible accessibilityLabel={label} style={styles.scoreRing}>
+      <Ring fraction={score.score / 100} size={104} stroke={10} color={colors.primary} track={colors.card} label={label}>
+        <CountedScore value={score.score} approximate={ranged} colors={colors} />
+      </Ring>
+      <View style={styles.scoreSide}>
       <View style={styles.tagRow}>
         <View style={[styles.tag, { backgroundColor: score.kind === 'calculated' ? colors.primary : colors.card }]}>
           <Text style={[styles.tagText, { color: score.kind === 'calculated' ? colors.onPrimary : colors.text }]}>
@@ -771,6 +763,20 @@ function ScoreValue({ score, colors }: { score: MacroyumScore; colors: PaletteCo
         Scored as: {productTypeLabel(score.productType).toLowerCase()}
         {score.typeSource === 'assumed' ? ' (assumed — no category listed)' : ''}.
       </Text>
+      </View>
+    </View>
+  );
+}
+
+function CountedScore({ value, approximate, colors }: { value: number; approximate: boolean; colors: PaletteColors }) {
+  const shown = useCountUp(value);
+  return (
+    <View style={styles.ringCenter}>
+      <Text style={[styles.scoreValue, { color: colors.text }]}>
+        {approximate ? '≈' : ''}
+        {shown}
+      </Text>
+      <Text style={[styles.metricOutOf, { color: colors.textSecondary }]}>/ 100</Text>
     </View>
   );
 }
@@ -1294,9 +1300,12 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     gap: Spacing.one + 2,
   },
+  scoreRing: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  scoreSide: { flex: 1, gap: Spacing.two },
+  ringCenter: { alignItems: 'center' },
   scoreValue: {
-    fontSize: 34,
-    lineHeight: 40,
+    fontSize: 30,
+    lineHeight: 34,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -1304,21 +1313,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     fontWeight: '700',
-  },
-  barTrack: {
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  barRange: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    borderRadius: 4,
   },
   strong: {
     fontWeight: '600',
