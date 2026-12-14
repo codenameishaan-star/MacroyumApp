@@ -1,83 +1,47 @@
 import { StyleSheet } from 'react-native';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 /**
- * Macroyum design tokens — one source for every screen.
- * Deep aubergine as the brand colour, a pale warm lavender background, and a vivid lime
- * accent kept for key actions (always as a fill with dark text — lime is too light for text or icons).
- * Text/background pairs meet WCAG AA (>= 4.5:1).
+ * Macroyum design tokens — one source for every screen. White with hints of mint, always light.
+ * Mint (`primary`) is for fills without text, icons, borders and large bold button labels only:
+ * white on mint is 3.3:1, which passes for large text and icons but not for small text. Small text
+ * on a coloured fill uses `mintSoft` + `onMintSoft`. tests/palette.test.js checks every pair.
  */
-export const Palette = {
-  light: {
-    background: '#F7F2F9', // pale warm lavender
-    backgroundWash: 'linear-gradient(180deg, rgba(74, 31, 79, 0.06) 0%, rgba(247, 242, 249, 0) 100%)',
-    card: '#FFFFFF',
-    cardBorder: '#E6DCEC',
-    text: '#21172A',
-    textSecondary: '#5D4F68',
-    brandText: '#4A1F4F',
-    primary: '#4A1F4F', // aubergine
-    onPrimary: '#FFFFFF',
-    onPrimarySecondary: '#E4D5E8',
-    accent: '#B9E24B', // lime
-    onAccent: '#1C2209',
-    citrusGradient: 'none',
-    heroBase: '#4A1F4F',
-    heroGradient: 'none',
-    onHero: '#FFFFFF',
-    onHeroMuted: '#E4D5E8',
-    heroEyebrow: '#D4F08A',
-    leaf: 'rgba(255, 255, 255, 0.08)',
-    chip: '#F0E8F4',
-    chipBorder: '#E1D4E9',
-    chipText: '#382940',
-    emptyArt: '#EDE3F2',
-    shadow: 'rgba(54, 24, 60, 0.14)',
-    shadowSoft: 'rgba(54, 24, 60, 0.06)',
-    errorText: '#A11F2E',
-    errorBackground: '#FCE8EA',
-    successText: '#2D6619',
-    successBackground: '#EAF5DC',
-  },
-  dark: {
-    background: '#151018',
-    backgroundWash: 'linear-gradient(180deg, rgba(185, 140, 200, 0.10) 0%, rgba(21, 16, 24, 0) 100%)',
-    card: '#201823',
-    cardBorder: '#342A3A',
-    text: '#F4EEF7',
-    textSecondary: '#BFB1C9',
-    brandText: '#DDBDE4',
-    primary: '#6E3A76',
-    onPrimary: '#FFFFFF',
-    onPrimarySecondary: '#E4D5E8',
-    accent: '#C3EA5A',
-    onAccent: '#1A1F08',
-    citrusGradient: 'none',
-    heroBase: '#3A1840',
-    heroGradient: 'none',
-    onHero: '#FFFFFF',
-    onHeroMuted: '#E4D5E8',
-    heroEyebrow: '#D4F08A',
-    leaf: 'rgba(255, 255, 255, 0.06)',
-    chip: '#2A2030',
-    chipBorder: '#3C3043',
-    chipText: '#EBDFF1',
-    emptyArt: '#2C2232',
-    shadow: 'rgba(0, 0, 0, 0.45)',
-    shadowSoft: 'rgba(0, 0, 0, 0.28)',
-    errorText: '#FFB3B8',
-    errorBackground: '#3D1A20',
-    successText: '#B9E08F',
-    successBackground: '#1E2E14',
-  },
+const Light = {
+  background: '#FFFFFF',
+  backgroundWash: 'linear-gradient(180deg, rgba(18, 161, 116, 0.07) 0%, rgba(255, 255, 255, 0) 100%)',
+  card: '#FFFFFF',
+  cardBorder: '#E3F1EB',
+  text: '#14211C',
+  textSecondary: '#52645C',
+  brandText: '#0B6B4F', // dark mint: links, icons and text in the brand colour
+  primary: '#12A174', // mint
+  onPrimary: '#FFFFFF', // large bold text and icons only
+  mintSoft: '#D5F5E8',
+  onMintSoft: '#0B5C44',
+  ringStart: '#7BE6BD',
+  ringEnd: '#12A174',
+  fieldLine: '#6F8A7F', // input underline (3:1 against white)
+  chip: '#EEF9F4',
+  chipBorder: '#D3EFE3',
+  chipText: '#1F3A30',
+  emptyArt: '#E6F7EF',
+  shadow: 'rgba(16, 80, 60, 0.12)',
+  shadowSoft: 'rgba(16, 80, 60, 0.06)',
+  errorText: '#A11F2E',
+  errorBackground: '#FCE8EA',
+  successText: '#2D6619',
+  successBackground: '#EAF5DC',
 } as const;
 
-export type PaletteColors = (typeof Palette)['light' | 'dark'];
+/** Kept as an object so the palette test can read it. */
+export const Palette = { light: Light } as const;
 
+export type PaletteColors = typeof Light;
+
+/** The app is always white, whatever the phone's appearance setting. */
 export function usePalette(): PaletteColors {
-  const scheme = useColorScheme();
-  return Palette[scheme === 'dark' ? 'dark' : 'light'];
+  return Light;
 }
 
 /** Type scale: refined headings (no heavy weights), comfortable body text. */

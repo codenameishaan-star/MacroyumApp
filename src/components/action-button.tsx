@@ -60,9 +60,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
   },
+  // White on mint is 3.3:1, readable only as large text (WCAG: 18.66px+ bold), so primary labels are 19 bold.
   text: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 19,
+    fontWeight: '700',
     textAlign: 'center',
   },
   disabled: {

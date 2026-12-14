@@ -325,8 +325,8 @@ function TasteNotesCard({
           <Text style={[styles.smallMuted, { color: colors.textSecondary }]}>From the product data:</Text>
           {fromData.map(({ label, source }) => (
             <View key={label} style={styles.tasteFactRow}>
-              <View style={[styles.factPill, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.factPillText, { color: colors.onPrimary }]}>{label}</Text>
+              <View style={[styles.factPill, { backgroundColor: colors.mintSoft }]}>
+                <Text style={[styles.factPillText, { color: colors.onMintSoft }]}>{label}</Text>
               </View>
               <Text style={[styles.smallMuted, styles.flexShrink, { color: colors.textSecondary }]}>
                 {source}

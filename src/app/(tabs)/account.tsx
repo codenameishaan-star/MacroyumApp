@@ -67,8 +67,8 @@ export default function AccountTab() {
           {auth.status === 'signed_in' && (
             <>
               <View style={styles.profile}>
-                <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-                  <Text style={[Type.subheading, { color: colors.onPrimary }]}>{(auth.user.email?.trim()[0] ?? '?').toUpperCase()}</Text>
+                <View style={[styles.avatar, { backgroundColor: colors.mintSoft }]}>
+                  <Text style={[Type.subheading, { color: colors.onMintSoft }]}>{(auth.user.email?.trim()[0] ?? '?').toUpperCase()}</Text>
                 </View>
                 <View style={styles.flex}>
                   <Text style={[Type.small, { color: colors.textSecondary }]}>Signed in as</Text>

@@ -94,7 +94,7 @@ function Bar({ fraction, selected, colors }: { fraction: number; selected: boole
   const animated = useAnimatedStyle(() => ({ transform: [{ scaleY: h.value }] }));
   return (
     <View style={[styles.barTrack, { backgroundColor: colors.chip }]}>
-      <Animated.View style={[styles.barFill, { backgroundColor: selected ? colors.accent : colors.primary }, animated]} />
+      <Animated.View style={[styles.barFill, { backgroundColor: selected ? colors.brandText : colors.primary }, animated]} />
     </View>
   );
 }
@@ -220,8 +220,8 @@ export function WeekStrip({
               accessibilityHint={d.count ? 'Shows this day in your diary' : undefined}
               style={[styles.weekDay, d.isFuture && styles.future]}>
               <Text style={[styles.weekLetter, { color: colors.textSecondary }]}>{d.date.toLocaleDateString(undefined, { weekday: 'narrow' })}</Text>
-              <View style={[styles.weekDate, d.isToday && { backgroundColor: colors.primary }]}>
-                <Text style={[styles.weekNum, { color: d.isToday ? colors.onPrimary : colors.text }]}>{d.date.getDate()}</Text>
+              <View style={[styles.weekDate, d.isToday && { backgroundColor: colors.mintSoft }]}>
+                <Text style={[styles.weekNum, { color: d.isToday ? colors.onMintSoft : colors.text }]}>{d.date.getDate()}</Text>
               </View>
               <View style={styles.dots}>
                 {Array.from({ length: Math.min(3, d.count) }, (_, i) => (

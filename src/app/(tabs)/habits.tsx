@@ -144,9 +144,9 @@ export default function HabitsScreen() {
             exiting={FadeOut.reduceMotion(ReduceMotion.System)}
             accessibilityLiveRegion="polite"
             accessibilityRole="alert"
-            style={[styles.savedBanner, { backgroundColor: colors.primary }]}>
-            <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} tintColor={colors.onPrimary} />
-            <Text style={[Type.small, styles.savedText, { color: colors.onPrimary }]} numberOfLines={2}>{saved}</Text>
+            style={[styles.savedBanner, { backgroundColor: colors.mintSoft }]}>
+            <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }} size={18} tintColor={colors.onMintSoft} />
+            <Text style={[Type.small, styles.savedText, { color: colors.onMintSoft }]} numberOfLines={2}>{saved}</Text>
           </Animated.View>
         ) : null}
 

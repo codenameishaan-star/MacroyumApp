@@ -18,7 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Type, type PaletteColors } from '@/constants/macroyum-palette';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { missingFirebaseEnv } from '@/lib/firebase';
-import { PressableScale } from '@/components/ui';
+import { BrandMark, PressableScale } from '@/components/ui';
 
 /** Shared layout for the account screens: close button, title, keyboard-safe scrolling. */
 export function AuthLayout({
@@ -59,9 +59,7 @@ export function AuthLayout({
           </PressableScale>
 
           <View style={styles.heading}>
-            <View style={[styles.logo, { backgroundColor: colors.accent }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <SymbolView name={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }} size={18} tintColor={colors.onAccent} />
-            </View>
+            <BrandMark size={40} colors={colors} />
             {step ? <Text style={[Type.label, { color: colors.brandText }]}>{step}</Text> : null}
             <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
               {title}

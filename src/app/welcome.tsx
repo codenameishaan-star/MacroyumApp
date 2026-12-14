@@ -8,7 +8,7 @@ import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/constants/macroyum-palette';
 import { markWelcomeSeen } from '@/lib/app-prefs';
 import { enter as enterAt } from '@/lib/motion';
-import { PressableScale } from '@/components/ui';
+import { BrandMark, PressableScale } from '@/components/ui';
 
 const enter = (i: number) => enterAt(i, 90);
 
@@ -48,17 +48,13 @@ export default function WelcomeScreen() {
     <View style={[styles.screen, { backgroundColor: c.background }]}>
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Animated.View
-            entering={enter(0)}
-            style={[styles.hero, { backgroundColor: c.heroBase }]}>
-            <View style={[styles.logo, { backgroundColor: c.accent }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-              <SymbolView name={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }} size={20} tintColor={c.onAccent} />
-            </View>
-            <Text style={[styles.eyebrow, { color: c.heroEyebrow }]}>WELCOME TO MACROYUM</Text>
-            <Text accessibilityRole="header" style={[styles.heroTitle, { color: c.onHero }]}>
+          <Animated.View entering={enter(0)} style={styles.hero}>
+            <BrandMark size={76} colors={c} />
+            <Text style={[styles.wordmark, { color: c.brandText }]}>Macroyum</Text>
+            <Text accessibilityRole="header" style={[styles.heroTitle, { color: c.text }]}>
               Love the taste.{'\n'}Find a better balance.
             </Text>
-            <Text style={[styles.heroBody, { color: c.onHeroMuted }]}>
+            <Text style={[styles.heroBody, { color: c.textSecondary }]}>
               Create a free account to get started, or sign in if you already have one.
             </Text>
           </Animated.View>
@@ -66,8 +62,8 @@ export default function WelcomeScreen() {
           <View style={styles.points}>
             {POINTS.map((p, i) => (
               <Animated.View key={p.title} entering={enter(i + 1)} style={styles.point}>
-                <View style={[styles.pointIcon, { backgroundColor: c.chip }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  <SymbolView name={p.icon} size={20} tintColor={c.brandText} />
+                <View style={[styles.pointIcon, { backgroundColor: c.mintSoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <SymbolView name={p.icon} size={20} tintColor={c.onMintSoft} />
                 </View>
                 <View style={styles.flex}>
                   <Text style={[styles.pointTitle, { color: c.text }]}>{p.title}</Text>
@@ -84,14 +80,14 @@ export default function WelcomeScreen() {
               accessibilityLabel="Create an account"
               style={[
                 styles.primary,
-                { backgroundColor: c.accent },
+                { backgroundColor: c.primary, boxShadow: `0 8px 20px ${c.shadow}` },
               ]}>
-              <Text style={[styles.primaryText, { color: c.onAccent }]}>Create an account</Text>
+              <Text style={[styles.primaryText, { color: c.onPrimary }]}>Create an account</Text>
               <SymbolView
                 name={{ ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
                 size={18}
                 weight="bold"
-                tintColor={c.onAccent}
+                tintColor={c.onPrimary}
               />
             </PressableScale>
             <PressableScale
@@ -100,9 +96,9 @@ export default function WelcomeScreen() {
               accessibilityLabel="I already have an account. Sign in"
               style={[
                 styles.secondary,
-                { backgroundColor: c.card, borderColor: c.cardBorder },
+                { backgroundColor: c.card, borderColor: c.primary },
               ]}>
-              <Text style={[styles.secondaryText, { color: c.text }]}>I already have an account</Text>
+              <Text style={[styles.secondaryText, { color: c.brandText }]}>I already have an account</Text>
             </PressableScale>
             <PressableScale
               onPress={skip}
@@ -134,36 +130,16 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.five,
     gap: Spacing.four,
   },
-  hero: {
-    borderRadius: 32,
-    padding: Spacing.four,
-    paddingTop: Spacing.five,
-    gap: Spacing.three,
-    overflow: 'hidden',
-  },
-  leafWrap: {
-    position: 'absolute',
-    top: -36,
-    right: -40,
-    transform: [{ rotate: '-24deg' }],
-  },
-  logo: {
-    width: 44,
-    height: 44,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-8deg' }],
-  },
-  eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 1.4 },
-  heroTitle: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.8 },
-  heroBody: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
+  hero: { alignItems: 'center', gap: Spacing.three, paddingTop: Spacing.four },
+  wordmark: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+  heroTitle: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, textAlign: 'center', marginTop: Spacing.two },
+  heroBody: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
   points: { gap: Spacing.three },
   point: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-start' },
   pointIcon: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -177,9 +153,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     minHeight: 60,
     borderRadius: 999,
-    boxShadow: '0 8px 20px rgba(0, 0, 0, 0.18)',
   },
-  primaryText: { fontSize: 18, fontWeight: '700' },
+  // White on mint needs large bold text to stay readable (see macroyum-palette.ts).
+  primaryText: { fontSize: 19, fontWeight: '700' },
   secondary: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -393,7 +393,7 @@ function AlternativeCard({
   return (
     <View style={[styles.card, cardStyle(colors), isTop && match.level === 'close' && { borderColor: colors.primary, borderWidth: 2 }]}>
       {badge && (
-        <View style={[styles.topBadge, { backgroundColor: match.level === 'close' ? colors.accent : colors.chip }]}>
+        <View style={[styles.topBadge, { backgroundColor: match.level === 'close' ? colors.mintSoft : colors.chip }]}>
           <SymbolView
             name={
               match.level === 'close'
@@ -401,9 +401,9 @@ function AlternativeCard({
                 : { ios: 'scope', android: 'my_location', web: 'my_location' }
             }
             size={13}
-            tintColor={match.level === 'close' ? colors.onAccent : colors.chipText}
+            tintColor={match.level === 'close' ? colors.onMintSoft : colors.chipText}
           />
-          <Text style={[styles.topBadgeText, { color: match.level === 'close' ? colors.onAccent : colors.chipText }]}>{badge}</Text>
+          <Text style={[styles.topBadgeText, { color: match.level === 'close' ? colors.onMintSoft : colors.chipText }]}>{badge}</Text>
         </View>
       )}
 
@@ -434,8 +434,8 @@ function AlternativeCard({
       </View>
 
       <View style={styles.tagRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <View style={[styles.tag, { backgroundColor: match.level === 'close' ? colors.primary : colors.chip }]}>
-          <Text style={[styles.tagText, { color: match.level === 'close' ? colors.onPrimary : colors.chipText }]}>
+        <View style={[styles.tag, { backgroundColor: match.level === 'close' ? colors.mintSoft : colors.chip }]}>
+          <Text style={[styles.tagText, { color: match.level === 'close' ? colors.onMintSoft : colors.chipText }]}>
             {LEVEL_LABEL[match.level]}
           </Text>
         </View>
@@ -742,13 +742,13 @@ function ScoreValue({ score, colors }: { score: MacroyumScore; colors: PaletteCo
   const label = `${KIND_LABEL[score.kind]} score ${score.score} out of 100${ranged ? `, likely between ${score.min} and ${score.max}` : ''}, ${score.confidence} confidence`;
   return (
     <View accessible accessibilityLabel={label} style={styles.scoreRing}>
-      <Ring fraction={score.score / 100} size={104} stroke={10} color={colors.primary} track={colors.card} label={label}>
+      <Ring fraction={score.score / 100} size={104} stroke={10} color={colors.primary} track={colors.mintSoft} label={label}>
         <CountedScore value={score.score} approximate={ranged} colors={colors} />
       </Ring>
       <View style={styles.scoreSide}>
       <View style={styles.tagRow}>
-        <View style={[styles.tag, { backgroundColor: score.kind === 'calculated' ? colors.primary : colors.card }]}>
-          <Text style={[styles.tagText, { color: score.kind === 'calculated' ? colors.onPrimary : colors.text }]}>
+        <View style={[styles.tag, { backgroundColor: score.kind === 'calculated' ? colors.mintSoft : colors.card }]}>
+          <Text style={[styles.tagText, { color: score.kind === 'calculated' ? colors.onMintSoft : colors.text }]}>
             {KIND_LABEL[score.kind]}
           </Text>
         </View>

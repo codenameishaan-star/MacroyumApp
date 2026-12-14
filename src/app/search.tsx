@@ -475,7 +475,7 @@ function ResultRow({
             accessibilityLabel={`Log ${name ?? 'this food'} as eaten`}
             hitSlop={6}
             style={[styles.logButton, { borderColor: colors.primary, alignSelf: 'flex-start', marginTop: 4 }]}>
-            <Text style={[styles.logButtonText, { color: colors.primary }]}>+ Log food</Text>
+            <Text style={[styles.logButtonText, { color: colors.brandText }]}>+ Log food</Text>
           </PressableScale>
         )}
       </View>
@@ -643,7 +643,7 @@ function PhotoStep({
             )}
           </View>
           <Pressable onPress={onRemove} accessibilityRole="button" hitSlop={8}>
-            <Text style={[styles.small, styles.link, { color: colors.primary }]}>Remove photo</Text>
+            <Text style={[styles.small, styles.link, { color: colors.brandText }]}>Remove photo</Text>
           </Pressable>
         </>
       )}

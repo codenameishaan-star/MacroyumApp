@@ -252,13 +252,25 @@ export function ScoreBadge({
       accessibilityElementsHidden
       style={[
         size === 'sm' ? styles.badgeSm : styles.badge,
-        calculated ? { backgroundColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 },
+        calculated ? { backgroundColor: colors.mintSoft } : { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 },
       ]}>
-      <Text style={[size === 'sm' ? styles.badgeValueSm : styles.badgeValue, { color: calculated ? colors.onPrimary : colors.brandText }]}>
+      <Text style={[size === 'sm' ? styles.badgeValueSm : styles.badgeValue, { color: calculated ? colors.onMintSoft : colors.brandText }]}>
         {approximate ? '≈' : ''}
         {score}
       </Text>
-      <Text style={[styles.badgeOutOf, { color: calculated ? colors.onPrimarySecondary : colors.textSecondary }]}>/100</Text>
+      <Text style={[styles.badgeOutOf, { color: calculated ? colors.onMintSoft : colors.textSecondary }]}>/100</Text>
+    </View>
+  );
+}
+
+/** The Macroyum logo: a white leaf on a mint rounded square. Decorative; hidden from screen readers. */
+export function BrandMark({ size = 44, colors }: { size?: number; colors: PaletteColors }) {
+  return (
+    <View
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      style={{ width: size, height: size, borderRadius: size * 0.32, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', boxShadow: `0 6px 16px ${colors.shadow}` }}>
+      <SymbolView name={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }} size={size * 0.5} tintColor={colors.onPrimary} />
     </View>
   );
 }

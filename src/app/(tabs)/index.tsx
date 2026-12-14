@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { routeForScan, SwipeableScanRow, type ScanRowColors } from '@/components/scan-history-row';
 import { TASTES, type Taste } from '@/components/taste-chip';
-import { Card, EmptyState, ListRow, PressableScale, SectionHeading, Skeleton } from '@/components/ui';
+import { BrandMark, Card, EmptyState, ListRow, PressableScale, SectionHeading, Skeleton } from '@/components/ui';
 import { Radius, Type, usePalette, type PaletteColors } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { markWelcomeSeen, useAppPrefs } from '@/lib/app-prefs';
@@ -76,9 +76,7 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Brand */}
         <Animated.View entering={enter(0)} style={styles.brandRow}>
-          <View style={[styles.logo, { backgroundColor: c.primary }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <SymbolView name={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }} size={14} tintColor={c.accent} />
-          </View>
+          <BrandMark size={28} colors={c} />
           <Text style={[styles.wordmark, { color: c.brandText }]}>Macroyum</Text>
         </Animated.View>
 
@@ -123,9 +121,9 @@ export default function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel="Scan barcode"
             accessibilityHint="Opens the camera to scan a food barcode"
-            style={[styles.scanButton, { backgroundColor: c.accent }]}>
-            <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} tintColor={c.onAccent} />
-            <Text style={[styles.scanText, { color: c.onAccent }]}>Scan barcode</Text>
+            style={[styles.scanButton, { backgroundColor: c.primary }]}>
+            <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} tintColor={c.onPrimary} />
+            <Text style={[styles.scanText, { color: c.onPrimary }]}>Scan barcode</Text>
           </PressableScale>
           <Text style={[Type.small, styles.center, { color: c.textSecondary }]}>Product data from Open Food Facts</Text>
         </Animated.View>
@@ -278,12 +276,12 @@ function FlavorChip({ taste, selected, onPress, colors }: { taste: Taste; select
       accessibilityState={{ checked: selected }}
       style={[
         styles.chip,
-        selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.cardBorder },
+        selected ? { backgroundColor: colors.mintSoft, borderColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.cardBorder },
       ]}>
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <SymbolView name={selected ? { ios: 'checkmark', android: 'check', web: 'check' } : TASTE_ICON[taste]} size={15} tintColor={selected ? colors.onPrimary : colors.brandText} />
+        <SymbolView name={selected ? { ios: 'checkmark', android: 'check', web: 'check' } : TASTE_ICON[taste]} size={15} tintColor={selected ? colors.onMintSoft : colors.brandText} />
       </View>
-      <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.chipText }]}>{taste}</Text>
+      <Text style={[styles.chipText, { color: selected ? colors.onMintSoft : colors.chipText }]}>{taste}</Text>
     </PressableScale>
   );
 }
@@ -302,7 +300,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { textAlign: 'center' },
   brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
-  logo: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   wordmark: { fontSize: 17, fontWeight: '600', letterSpacing: 0.2 },
   hero: { alignItems: 'stretch', gap: Spacing.three },
   searchField: {
@@ -327,7 +324,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     borderRadius: Radius.pill,
   },
-  scanText: { fontSize: 16, fontWeight: '600' },
+  scanText: { fontSize: 19, fontWeight: '700' },
   section: { gap: Spacing.three },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   seeAllText: { fontWeight: '600' },

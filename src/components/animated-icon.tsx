@@ -1,5 +1,5 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { SymbolView } from 'expo-symbols';
+import { BrandMark } from '@/components/ui';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Keyframe, ReduceMotion } from 'react-native-reanimated';
@@ -26,13 +26,11 @@ export function AnimatedSplashOverlay() {
 
   const mark = (
     <View style={styles.mark} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={[styles.logo, { backgroundColor: colors.accent }]}>
-        <SymbolView name={{ ios: 'leaf.fill', android: 'eco', web: 'eco' }} size={34} tintColor={colors.onAccent} />
-      </View>
-      <Text style={[styles.wordmark, { color: colors.onHero }]}>Macroyum</Text>
+      <BrandMark size={72} colors={colors} />
+      <Text style={[styles.wordmark, { color: colors.text }]}>Macroyum</Text>
     </View>
   );
-  const overlay = [styles.overlay, { backgroundColor: colors.heroBase }];
+  const overlay = [styles.overlay, { backgroundColor: colors.background }];
 
   return animate ? (
     <Animated.View
@@ -54,6 +52,5 @@ export function AnimatedSplashOverlay() {
 const styles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFill, zIndex: 1000, alignItems: 'center', justifyContent: 'center' },
   mark: { alignItems: 'center', gap: 14 },
-  logo: { width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   wordmark: { fontSize: 30, fontWeight: '700', letterSpacing: -0.5 },
 });

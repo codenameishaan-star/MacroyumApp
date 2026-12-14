@@ -103,7 +103,7 @@ export default function ScanScreen() {
 
         {/* Viewfinder */}
         <View style={styles.viewfinderArea} pointerEvents="none">
-          <Viewfinder locked={hasScanned} color={colors.accent} />
+          <Viewfinder locked={hasScanned} color={colors.ringStart} />
           <Text style={styles.hint} accessibilityLiveRegion="polite">
             {hasScanned ? 'Barcode found — opening product…' : 'Line up the barcode inside the frame'}
           </Text>

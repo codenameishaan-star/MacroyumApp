@@ -30,7 +30,7 @@ export function TasteChip({
       style={[
         styles.chip,
         selected
-          ? { backgroundColor: colors.primary, borderColor: colors.primary }
+          ? { backgroundColor: colors.mintSoft, borderColor: colors.primary }
           : { backgroundColor: colors.chip, borderColor: colors.cardBorder },
       ]}>
       {selected && (
@@ -38,10 +38,10 @@ export function TasteChip({
           name={{ ios: 'checkmark', android: 'check', web: 'check' }}
           size={14}
           weight="bold"
-          tintColor={colors.onPrimary}
+          tintColor={colors.onMintSoft}
         />
       )}
-      <Text style={[styles.chipText, { color: selected ? colors.onPrimary : colors.chipText }]}>
+      <Text style={[styles.chipText, { color: selected ? colors.onMintSoft : colors.chipText }]}>
         {label}
       </Text>
     </PressableScale>
