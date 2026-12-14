@@ -8,6 +8,7 @@ import { ActionButton } from '@/components/action-button';
 import { DataSourceCard } from '@/components/data-source-card';
 import { ShoppingCard } from '@/components/shopping-card';
 import { PriceCard } from '@/components/price-card';
+import { ClaimsCard } from '@/components/claims-card';
 import { EmptyState, LoadingState, PressableScale } from '@/components/ui';
 import { cleanText, formatNumber } from '@/components/nutrition-facts';
 import { hasFeature } from '@/lib/features';
@@ -217,6 +218,7 @@ function ProductResults({
         )}
         <ShoppingCard product={product} barcode={barcode} fromScan={fromScan} alternatives={alternatives} colors={colors} />
         <ScannedProductRating product={product} score={alternatives.ownScore} colors={colors} />
+        <ClaimsCard product={product} colors={colors} />
         <PriceCard product={product} barcode={barcode} colors={colors} />
         <ActionButton
           label="Compare with another product"
