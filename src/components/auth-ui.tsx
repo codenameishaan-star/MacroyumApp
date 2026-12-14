@@ -59,12 +59,13 @@ export function AuthLayout({
           </PressableScale>
 
           <View style={styles.heading}>
-            <BrandMark size={40} colors={colors} />
-            {step ? <Text style={[Type.label, { color: colors.brandText }]}>{step}</Text> : null}
-            <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+            <BrandMark size={72} colors={colors} />
+            <Text style={[styles.wordmark, { color: colors.brandText }]}>Macroyum</Text>
+            {step ? <Text style={[Type.label, styles.centerText, { color: colors.brandText }]}>{step}</Text> : null}
+            <Text accessibilityRole="header" style={[styles.title, styles.centerText, { color: colors.text }]}>
               {title}
             </Text>
-            {subtitle ? <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{subtitle}</Text> : null}
+            {subtitle ? <Text style={[styles.subtitle, styles.centerText, { color: colors.textSecondary }]}>{subtitle}</Text> : null}
           </View>
 
           {children}
@@ -88,12 +89,13 @@ export const TextField = forwardRef<TextInputInstance, FieldProps>(function Text
 ) {
   const [hidden, setHidden] = useState(true);
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.errorText : focused ? colors.primary : colors.cardBorder;
+  // A single underline (3:1 against white), mint while typing, red with an error.
+  const borderColor = error ? colors.errorText : focused ? colors.primary : colors.fieldLine;
 
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <View style={[styles.inputWrap, { backgroundColor: colors.card, borderColor }]}>
+      <View style={[styles.inputWrap, { borderColor, borderBottomWidth: focused || error ? 2 : 1.5 }]}>
         <TextInput
           ref={ref}
           {...inputProps}
@@ -251,19 +253,14 @@ const styles = StyleSheet.create({
   heading: {
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
-  },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
     alignItems: 'center',
-    justifyContent: 'center',
-    transform: [{ rotate: '-8deg' }],
-    marginBottom: Spacing.one,
+    alignSelf: 'center',
   },
+  wordmark: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3, marginBottom: Spacing.two },
+  centerText: { textAlign: 'center' },
   title: {
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 26,
+    lineHeight: 32,
     fontWeight: '700',
     letterSpacing: -0.6,
   },
@@ -281,10 +278,7 @@ const styles = StyleSheet.create({
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 54,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    paddingHorizontal: Spacing.three,
+    minHeight: 50,
   },
   input: {
     flex: 1,
