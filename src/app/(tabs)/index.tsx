@@ -70,7 +70,7 @@ export default function HomeScreen() {
     { title: 'Search foods', line: 'Look up any food', icon: { ios: 'magnifyingglass', android: 'search', web: 'search' }, hint: 'Opens food search', onPress: () => router.push('/search') },
     { title: 'Log food', line: 'Add what you ate', icon: { ios: 'plus', android: 'add', web: 'add' }, hint: 'Find a food to add to your food diary', onPress: () => router.push({ pathname: '/search', params: { mode: 'log' } } as Href) },
     { title: 'Shopping list', line: openItems ? `${openItems} to get` : 'Ticks off as you scan', icon: { ios: 'checklist', android: 'checklist', web: 'checklist' }, hint: 'Opens your shopping list', onPress: () => router.push('/shopping-list' as Href) },
-    { title: 'Daily Health', line: 'Your nutrition score', icon: { ios: 'chart.pie', android: 'donut_large', web: 'donut_large' }, hint: 'Opens the Daily Health tab', onPress: () => router.navigate('/health' as Href) },
+    { title: 'Compare', line: 'Two foods side by side', icon: { ios: 'rectangle.split.2x1', android: 'compare', web: 'compare' }, hint: 'Opens a side-by-side comparison of two products', onPress: () => router.push('/compare' as Href) },
     { title: 'Flavors you love', line: 'Tastes for better matches', icon: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }, hint: 'Scrolls to your taste picks below', onPress: () => scrollRef.current?.scrollTo({ y: flavorsY.current - Spacing.three, animated: true }) },
   ];
   const rowColors: ScanRowColors = {

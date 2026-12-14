@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +21,8 @@ export default function ScanScreen() {
   const colors = usePalette();
   const [permission, requestPermission] = useCameraPermissions();
   const [hasScanned, setHasScanned] = useState(false);
+  // Opened from Compare: return the barcode to that slot instead of opening the product page.
+  const { then, slot, other } = useLocalSearchParams<{ then?: string; slot?: string; other?: string }>();
 
   // The camera can report the same barcode many times per second, before React
   // re-renders. This ref locks scanning synchronously after the first hit, so
@@ -42,12 +44,17 @@ export default function ScanScreen() {
       scanLock.current = true;
       setHasScanned(true);
       haptic.success();
+      if (then === 'compare') {
+        const keep = typeof other === 'string' && other ? other : undefined;
+        router.replace({ pathname: '/compare', params: slot === 'b' ? { a: keep, b: data } : { a: data, b: keep } } as Href);
+        return;
+      }
       // Save this scan once (inside the lock), then let the product screen fill in its details.
       const scanId = recordScan(data);
       // Replace the scanner so closing the product screen returns to Home.
       router.replace({ pathname: '/product/[barcode]', params: { barcode: data, scanId } });
     },
-    [router]
+    [router, then, slot, other]
   );
 
   // Permission status still loading.

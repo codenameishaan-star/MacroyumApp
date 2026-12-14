@@ -218,6 +218,13 @@ function ProductResults({
         <ShoppingCard product={product} barcode={barcode} fromScan={fromScan} alternatives={alternatives} colors={colors} />
         <ScannedProductRating product={product} score={alternatives.ownScore} colors={colors} />
         <PriceCard product={product} barcode={barcode} colors={colors} />
+        <ActionButton
+          label="Compare with another product"
+          variant="secondary"
+          accessibilityHint="Opens a side-by-side comparison with this product as A"
+          onPress={() => router.push({ pathname: '/compare', params: { a: barcode } })}
+          colors={colors}
+        />
         <DataSourceCard product={product} barcode={barcode} colors={colors} />
       </View>
 

@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const APP = path.resolve(__dirname, '..');
 const ts = require(path.join(APP, 'node_modules/typescript'));
+globalThis.__DEV__ = true;
 
 /** Fake expo-file-system on an in-memory disk. `disk.failReads = true` makes reads throw. */
 function fakeFileSystem() {

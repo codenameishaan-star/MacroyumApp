@@ -26,6 +26,7 @@ export default function RootLayout() {
         <Stack.Screen name="meal" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="household" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="shopping-list" options={{ animation: 'slide_from_right' }} />
+        <Stack.Screen name="compare" options={{ animation: 'slide_from_right' }} />
         {/* A native sheet that can be pulled between most and full height; the diary stays visible above it. */}
         <Stack.Screen
           name="log-food"
