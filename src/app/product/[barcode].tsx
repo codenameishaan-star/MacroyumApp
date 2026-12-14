@@ -9,6 +9,7 @@ import { DataSourceCard } from '@/components/data-source-card';
 import { ShoppingCard } from '@/components/shopping-card';
 import { PriceCard } from '@/components/price-card';
 import { ClaimsCard } from '@/components/claims-card';
+import { ChangesCard } from '@/components/changes-card';
 import { EmptyState, LoadingState, PressableScale } from '@/components/ui';
 import { cleanText, formatNumber } from '@/components/nutrition-facts';
 import { hasFeature } from '@/lib/features';
@@ -146,7 +147,7 @@ export default function ProductScreen() {
             colors={colors}
             onScanAgain={scanAgain}
             onOpenProduct={openProduct}
-            fromScan={!!scanId}
+            scanId={scanId}
           />
         )}
       </SafeAreaView>
@@ -188,15 +189,16 @@ function ProductResults({
   colors,
   onScanAgain,
   onOpenProduct,
-  fromScan,
+  scanId,
 }: {
   product: OffProduct;
   barcode: string;
   colors: PaletteColors;
   onScanAgain: () => void;
   onOpenProduct: (code: string) => void;
-  fromScan: boolean;
+  scanId?: string;
 }) {
+  const fromScan = !!scanId;
   const alternatives = useAlternatives(product, barcode);
   const router = useRouter();
 
@@ -218,6 +220,7 @@ function ProductResults({
         )}
         <ShoppingCard product={product} barcode={barcode} fromScan={fromScan} alternatives={alternatives} colors={colors} />
         <ScannedProductRating product={product} score={alternatives.ownScore} colors={colors} />
+        <ChangesCard product={product} barcode={barcode} scanId={scanId} colors={colors} />
         <ClaimsCard product={product} colors={colors} />
         <PriceCard product={product} barcode={barcode} colors={colors} />
         <ActionButton

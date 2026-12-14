@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 import { getMacroyumScore, getOfficialNutriScore } from '@/lib/macroyum-score';
+import { factsOf, type ProductFacts } from '@/lib/product-changes';
 import { foodKind, productPhotoUrl } from '@/lib/product-photo';
 import type { OffProduct } from '@/lib/open-food-facts';
 import { tasteTraitLabels } from '@/lib/taste-match';
@@ -36,6 +37,7 @@ export type ScanRecord = {
   macroyumScore?: number; // 0–100
   scoreKind?: 'calculated' | 'estimate' | 'provisional'; // absent on older records (which were calculated)
   tastes?: string[]; // taste words found in the product's categories
+  facts?: ProductFacts; // listed nutrients and ingredients at scan time, to spot later changes (absent on older records)
 };
 
 type HistoryState = {
@@ -245,6 +247,7 @@ function detailsFromProduct(product: OffProduct): Partial<ScanRecord> {
 
   const tastes = tasteTraitLabels(product);
   if (tastes.length) details.tastes = tastes;
+  details.facts = factsOf(product);
 
   return details;
 }
