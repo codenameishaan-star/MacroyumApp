@@ -13,6 +13,7 @@ import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { markWelcomeSeen, useAppPrefs } from '@/lib/app-prefs';
 import { useAuth } from '@/lib/auth';
 import { reloadHistory, useScanHistory } from '@/lib/scan-history';
+import { useShoppingList } from '@/lib/shopping-list';
 import { toggleTastePreference, useTasteState } from '@/lib/taste-store';
 import { enter as enterAt } from '@/lib/motion';
 import { useFoodLog } from '@/lib/food-log';
@@ -46,6 +47,7 @@ export default function HomeScreen() {
   const [query, setQuery] = useState('');
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const flavorsY = useRef(0);
+  const openItems = useShoppingList().value.items.filter((i) => !i.done).length;
 
   // First launch, signed out: show the welcome screen once.
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function HomeScreen() {
     { title: 'Scan barcode', line: 'Read a food’s barcode', icon: { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }, hint: 'Opens the camera to scan a food barcode', onPress: openScanner },
     { title: 'Search foods', line: 'Look up any food', icon: { ios: 'magnifyingglass', android: 'search', web: 'search' }, hint: 'Opens food search', onPress: () => router.push('/search') },
     { title: 'Log food', line: 'Add what you ate', icon: { ios: 'plus', android: 'add', web: 'add' }, hint: 'Find a food to add to your food diary', onPress: () => router.push({ pathname: '/search', params: { mode: 'log' } } as Href) },
-    { title: 'Food Tracking', line: 'Your food diary', icon: { ios: 'list.bullet.clipboard', android: 'assignment', web: 'assignment' }, hint: 'Opens the Food Tracking tab', onPress: () => router.navigate('/habits' as Href) },
+    { title: 'Shopping list', line: openItems ? `${openItems} to get` : 'Ticks off as you scan', icon: { ios: 'checklist', android: 'checklist', web: 'checklist' }, hint: 'Opens your shopping list', onPress: () => router.push('/shopping-list' as Href) },
     { title: 'Daily Health', line: 'Your nutrition score', icon: { ios: 'chart.pie', android: 'donut_large', web: 'donut_large' }, hint: 'Opens the Daily Health tab', onPress: () => router.navigate('/health' as Href) },
     { title: 'Flavors you love', line: 'Tastes for better matches', icon: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }, hint: 'Scrolls to your taste picks below', onPress: () => scrollRef.current?.scrollTo({ y: flavorsY.current - Spacing.three, animated: true }) },
   ];

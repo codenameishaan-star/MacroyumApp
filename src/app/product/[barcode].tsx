@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { DataSourceCard } from '@/components/data-source-card';
+import { ShoppingCard } from '@/components/shopping-card';
 import { EmptyState, LoadingState, PressableScale } from '@/components/ui';
 import { cleanText, formatNumber } from '@/components/nutrition-facts';
 import { hasFeature } from '@/lib/features';
@@ -143,6 +144,7 @@ export default function ProductScreen() {
             colors={colors}
             onScanAgain={scanAgain}
             onOpenProduct={openProduct}
+            fromScan={!!scanId}
           />
         )}
       </SafeAreaView>
@@ -184,12 +186,14 @@ function ProductResults({
   colors,
   onScanAgain,
   onOpenProduct,
+  fromScan,
 }: {
   product: OffProduct;
   barcode: string;
   colors: PaletteColors;
   onScanAgain: () => void;
   onOpenProduct: (code: string) => void;
+  fromScan: boolean;
 }) {
   const alternatives = useAlternatives(product, barcode);
   const router = useRouter();
@@ -210,6 +214,7 @@ function ProductResults({
             colors={colors}
           />
         )}
+        <ShoppingCard product={product} barcode={barcode} fromScan={fromScan} alternatives={alternatives} colors={colors} />
         <ScannedProductRating product={product} score={alternatives.ownScore} colors={colors} />
         <DataSourceCard product={product} barcode={barcode} colors={colors} />
       </View>
