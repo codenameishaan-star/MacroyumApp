@@ -32,8 +32,8 @@ import {
 import { lookupProducts } from '@/lib/open-food-facts';
 import { isLiquid } from '@/lib/portions';
 import { CollapsingScreen } from '@/components/collapsing-header';
-import { Bars, Meter, Ring, useCountUp } from '@/components/charts';
-import { barsSummary, entriesOverPeriod } from '@/lib/chart-math';
+import { Bars, Meter, Ring, Trend, useCountUp } from '@/components/charts';
+import { barsSummary, entriesOverPeriod, scoreOverPeriod, scoreSummary, type ScorePoint } from '@/lib/chart-math';
 
 const KINDS: { kind: PeriodKind; label: string; noun: string }[] = [
   { kind: 'day', label: 'Day', noun: 'day' },
@@ -112,6 +112,12 @@ export default function HealthScreen() {
   const summary = ready ? summarizePeriod(ready.logs, snapshotOf, period, ageGroup, now) : null;
   const prevSummary = ready ? summarizePeriod(ready.logs, snapshotOf, previous, ageGroup, now) : null;
   const showComparison = summary && prevSummary && comparable(summary, prevSummary);
+  // One summary per day (or month) for the score line: only redone when the logs, data or period change.
+  const trend = useMemo(
+    () => (ready && period.kind !== 'day' ? scoreOverPeriod(period, now, (p) => summarizePeriod(ready.logs, snapshotOf, p, ageGroup, now).score?.value) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ready, fetched, period, ageGroup, now.toDateString()]
+  );
   const usingCurrentValues = ready ? ready.logs.filter((l) => !l.nutrition && l.source === 'product' && l.portion && fetched.has(l.barcode) && inRange(l, period.start, period.end)).length : 0;
 
   const setKind = (kind: PeriodKind) => setPeriod(periodOf(kind, isCurrent ? now : period.start));
@@ -150,9 +156,15 @@ export default function HealthScreen() {
 
         {summary && prevSummary && (
           <>
+            <ScoreHero summary={summary} colors={colors} />
+            {period.kind !== 'day' && summary.entries > 0 && ready && (
+              <>
+                <TrendCard points={trend} byMonth={period.kind === 'year'} colors={colors} />
+                <ActivityCard logs={ready.logs} period={period} now={now} colors={colors} />
+              </>
+            )}
             <AgeCard ageGroup={ageGroup} colors={colors} />
             <CoverageCard summary={summary} isCurrent={isCurrent} usingCurrentValues={usingCurrentValues} fetchState={fetchState} colors={colors} />
-            {period.kind !== 'day' && summary.entries > 0 && ready && <ActivityCard logs={ready.logs} period={period} now={now} colors={colors} />}
 
             {summary.entries === 0 ? (
               <EmptyState
@@ -164,7 +176,7 @@ export default function HealthScreen() {
               </EmptyState>
             ) : (
               <>
-                <ScoreCard summary={summary} previous={showComparison ? prevSummary : undefined} colors={colors} />
+                <ScoreDetails summary={summary} previous={showComparison ? prevSummary : undefined} colors={colors} />
                 <NutrientSections summary={summary} previous={showComparison ? prevSummary : undefined} colors={colors} />
               </>
             )}
@@ -316,24 +328,73 @@ const CONFIDENCE_TEXT = {
   low: 'Low: fewer than half the entries could be scored.',
 };
 
-function ScoreCard({ summary, previous, colors }: { summary: PeriodSummary; previous?: PeriodSummary; colors: PaletteColors }) {
+/**
+ * The period's score as a large ring that sweeps round while the number counts up, then three plain
+ * numbers. No score (nothing logged, or nothing scorable) shows an empty ring and no number.
+ */
+function ScoreHero({ summary, colors }: { summary: PeriodSummary; colors: PaletteColors }) {
+  const s = summary.score;
+  return (
+    <Card colors={colors} style={styles.hero}>
+      <Text accessibilityRole="header" style={[Type.subheading, styles.center, { color: colors.text }]}>Nutrition score of your logged foods</Text>
+      <Ring
+        fraction={s ? s.value / 100 : 0}
+        size={200}
+        stroke={16}
+        color={colors.primary}
+        gradient={[colors.ringStart, colors.ringEnd]}
+        track={colors.mintSoft}
+        duration={900}
+        label={s ? `Score ${s.value} out of 100. ${cap(s.confidence)} confidence.` : 'No score yet.'}>
+        {s ? (
+          <ScoreNumber value={s.value} colors={colors} />
+        ) : (
+          <Text style={[Type.subheading, styles.center, { color: colors.textSecondary }]}>No score yet</Text>
+        )}
+      </Ring>
+      {s && (
+        <View style={[styles.pill, { backgroundColor: colors.mintSoft }]}>
+          <Text style={[Type.small, styles.bold, { color: colors.onMintSoft }]}>{`${cap(s.confidence)} confidence`}</Text>
+        </View>
+      )}
+      <View style={styles.stats}>
+        <Stat value={String(summary.entries)} label={plural(summary.entries, 'entry', 'entries')} colors={colors} />
+        <Stat value={String(summary.days.logged)} label={summary.days.logged === 1 ? 'day logged' : 'days logged'} colors={colors} />
+        <Stat value={s ? String(s.scored) : undefined} label="scored" colors={colors} />
+      </View>
+    </Card>
+  );
+}
+
+/** One of the three numbers under the ring. A missing value shows a dash, never 0. */
+function Stat({ value, label, colors }: { value?: string; label: string; colors: PaletteColors }) {
+  return (
+    <View style={styles.stat} accessible accessibilityLabel={`${value ?? 'Not available'} ${label}`}>
+      <Text style={[styles.statValue, { color: colors.text }]}>{value ?? '–'}</Text>
+      <Text style={[Type.small, { color: colors.textSecondary }]}>{label}</Text>
+    </View>
+  );
+}
+
+/** The score for each day (or month, for a year) as a smooth line; days without a score leave a gap. */
+function TrendCard({ points, byMonth, colors }: { points: readonly ScorePoint[]; byMonth: boolean; colors: PaletteColors }) {
+  return (
+    <Card colors={colors}>
+      <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>{byMonth ? 'Score by month' : 'Score by day'}</Text>
+      <Trend points={points} summary={scoreSummary(points, byMonth ? 'month' : 'day')} colors={colors} />
+    </Card>
+  );
+}
+
+/** How the score is worked out, what it means and doesn't, and the previous period. */
+function ScoreDetails({ summary, previous, colors }: { summary: PeriodSummary; previous?: PeriodSummary; colors: PaletteColors }) {
   const s = summary.score;
   return (
     <Card colors={colors}>
-      <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>Nutrition score of your logged foods</Text>
+      <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>About this score</Text>
       {s ? (
         <>
-          <View style={styles.scoreRow}>
-            <Ring fraction={s.value / 100} size={112} stroke={11} color={colors.primary} track={colors.chip} label={`Score ${s.value} out of 100. ${cap(s.confidence)} confidence.`}>
-              <ScoreNumber value={s.value} colors={colors} />
-            </Ring>
-            <View style={[styles.flex, styles.scoreSide]}>
-              <View style={[styles.pill, { backgroundColor: colors.chip }]}>
-                <Text style={[Type.small, styles.bold, { color: colors.text }]}>{`${cap(s.confidence)} confidence`}</Text>
-              </View>
-              <Text style={[Type.small, { color: colors.textSecondary }]}>{`From ${s.scored} of ${summary.entries} ${plural(summary.entries, 'entry', 'entries')}`}</Text>
-            </View>
-          </View>
+          <Text style={[Type.small, { color: colors.textSecondary }]}>{`From ${s.scored} of ${summary.entries} ${plural(summary.entries, 'entry', 'entries')}`}</Text>
           <Text style={[Type.small, { color: colors.text }]}>
             {`How it’s worked out: the average Macroyum score (0–100, the score on each product page, as it was when you logged the food) of the ${s.scored} ${plural(s.scored, 'entry', 'entries')} that had an amount and a score, out of ${summary.entries}. Each entry counts once, whatever its size. Higher means the foods’ listed nutrients scored better on average.`}
           </Text>
@@ -503,9 +564,11 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '600' },
   meter: { height: 6, borderRadius: 3, overflow: 'hidden' },
   meterFill: { height: 6, borderRadius: 3 },
-  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  scoreSide: { gap: Spacing.two, alignItems: 'flex-start' },
-  scoreValue: { fontSize: 34, lineHeight: 38, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  hero: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.four },
+  scoreValue: { fontSize: 52, lineHeight: 58, fontWeight: '600', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  stats: { flexDirection: 'row', alignSelf: 'stretch', marginTop: Spacing.two },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  statValue: { fontSize: 26, lineHeight: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
   meterRow: { gap: 6, paddingVertical: 4 },
   picked: { gap: 4, paddingTop: Spacing.one },
   pill: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 999 },

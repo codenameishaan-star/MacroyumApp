@@ -17,7 +17,7 @@ function load(rel) {
 const C = load('lib/chart-math.ts');
 const S = load('lib/nutrition-summary.ts');
 let fail = 0;
-const ok = (c, m, x = '') => (c ? console.log('PASS', m) : (fail++, console.log('FAIL', m, x)));
+const ok = (m, c, x = '') => (c ? console.log('PASS', m) : (fail++, console.log('FAIL', m, x)));
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 // Ring
@@ -54,5 +54,32 @@ ok('strip: counts, today, future flagged', strip[1].count === 2 && strip[2].isTo
 // Spoken summary
 ok('summary: nothing logged', C.barsSummary(pts.map((p) => ({ ...p, value: 0 })), 'day') === 'No entries on any day so far.');
 ok('summary: names the busiest day', /^Entries on 2 of 3 days\. Most: 2 on /.test(C.barsSummary(pts, 'day')), C.barsSummary(pts, 'day'));
+
+// Score over a period
+{
+  const wk = S.periodOf('week', new Date(2026, 2, 4)); // Mon 2 Mar - Sun 8 Mar 2026
+  const asked = [];
+  const sp = C.scoreOverPeriod(wk, new Date(2026, 2, 5, 12), (p) => (asked.push(p), p.start.getDate() === 3 ? 61 : undefined));
+  ok('score per day: only days so far', sp.length === 4, sp.length);
+  ok('score per day: asks one day at a time', asked.every((p) => p.kind === 'day') && asked[0].start.getDate() === 2);
+  ok('score per day: unscored stays undefined, never 0', sp[0].value === undefined && sp[1].value === 61 && sp.filter((p) => p.value === undefined).length === 3);
+  const yr = C.scoreOverPeriod(S.periodOf('year', new Date(2026, 5, 1)), new Date(2026, 3, 10), (p) => (p.kind === 'month' ? 50 : undefined));
+  ok('score per year: one point per month so far', yr.length === 4 && yr.every((p) => p.value === 50), yr.length);
+  ok('score summary: none', C.scoreSummary(sp.map((p) => ({ ...p, value: undefined })), 'day') === 'No scored days yet.');
+  ok('score summary: one', /^Score on 1 of 4 days\. 61 on /.test(C.scoreSummary(sp, 'day')), C.scoreSummary(sp, 'day'));
+}
+
+// Smooth line
+{
+  const segs = C.smoothPath([40, 60, undefined, 80, undefined], 500, 100);
+  ok('line: splits at gaps', segs.length === 2 && segs[0].points.length === 2 && segs[1].points.length === 1);
+  ok('line: points centred in slots, 0-100 scale', near(segs[0].points[0].x, 50) && near(segs[0].points[0].y, 60) && near(segs[1].points[0].x, 350) && near(segs[1].points[0].y, 20));
+  ok('line: single point is a move only', segs[1].d === 'M350 20');
+  ok('line: empty input', C.smoothPath([], 100, 100).length === 0 && C.smoothPath([undefined], 100, 100).length === 0);
+  const wavy = C.smoothPath([100, 0, 100, 0], 400, 100);
+  const ys = wavy[0].d.match(/-?[\d.]+/g).map(Number).filter((_, i) => i % 2 === 1);
+  ok('line: curve never leaves the chart', ys.every((y) => y >= 0 && y <= 100), ys.join(','));
+  ok('line: area closes along the bottom', / L250 100 L50 100 Z$/.test(C.smoothPath([10, 20, 30], 300, 100)[0].area), C.smoothPath([10, 20, 30], 300, 100)[0].area);
+}
 
 console.log(fail ? `${fail} FAILED` : 'ALL PASSED');

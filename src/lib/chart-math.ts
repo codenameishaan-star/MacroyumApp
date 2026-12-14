@@ -95,3 +95,65 @@ export function barsSummary(points: readonly ChartPoint[], unit: 'day' | 'month'
   const units = unit === 'day' ? 'days' : 'months';
   return `Entries on ${withEntries.length} of ${points.length} ${units}. Most: ${top.value} on ${top.longLabel}.`;
 }
+
+export type ScorePoint = Omit<ChartPoint, 'value'> & { value?: number };
+
+/**
+ * The score for each day of a week or month, or each month of a year, worked out by `scoreFor`
+ * (the same per-period summary as the main score). Undefined where nothing could be scored, never 0.
+ */
+export function scoreOverPeriod(period: Period, now: Date, scoreFor: (part: Period) => number | undefined): ScorePoint[] {
+  return entriesOverPeriod([], period, now).map(({ value: _unused, ...p }) => ({
+    ...p,
+    value: scoreFor(periodOf(period.kind === 'year' ? 'month' : 'day', p.date)),
+  }));
+}
+
+/** A short spoken summary of a score line, for screen readers. */
+export function scoreSummary(points: readonly ScorePoint[], unit: 'day' | 'month'): string {
+  const scored = points.filter((p) => p.value !== undefined) as (ScorePoint & { value: number })[];
+  const units = unit === 'day' ? 'days' : 'months';
+  if (scored.length === 0) return `No scored ${units} yet.`;
+  const hi = scored.reduce((a, b) => (b.value > a.value ? b : a));
+  const lo = scored.reduce((a, b) => (b.value < a.value ? b : a));
+  const range = scored.length === 1 ? `${hi.value} on ${hi.longLabel}.` : `Highest ${hi.value} on ${hi.longLabel}, lowest ${lo.value} on ${lo.longLabel}.`;
+  return `Score on ${scored.length} of ${points.length} ${units}. ${range}`;
+}
+
+export type XY = { x: number; y: number };
+
+/**
+ * Smooth line segments for values on a 0–100 scale across `width`, each point centred in its slot
+ * (like the bars). Missing values split the line: nothing is drawn through days without a score.
+ * Curves use Catmull-Rom control points clamped to the chart, so they never overshoot 0 or 100.
+ */
+export function smoothPath(values: readonly (number | undefined)[], width: number, height: number, pad = 0) {
+  const n = values.length;
+  const y = (v: number) => pad + (1 - clamp01(v / 100)) * (height - 2 * pad);
+  const clampY = (v: number) => Math.min(height - pad, Math.max(pad, v));
+  const segments: XY[][] = [];
+  let run: XY[] = [];
+  values.forEach((v, i) => {
+    if (v === undefined || !Number.isFinite(v)) {
+      if (run.length) segments.push(run);
+      run = [];
+    } else run.push({ x: ((i + 0.5) / n) * width, y: y(v) });
+  });
+  if (run.length) segments.push(run);
+  const f = (n: number) => Math.round(n * 100) / 100;
+  return segments.map((pts) => {
+    let d = `M${f(pts[0].x)} ${f(pts[0].y)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] ?? pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] ?? p2;
+      const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: clampY(p1.y + (p2.y - p0.y) / 6) };
+      const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: clampY(p2.y - (p3.y - p1.y) / 6) };
+      d += ` C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(p2.x)} ${f(p2.y)}`;
+    }
+    const last = pts[pts.length - 1];
+    const area = `${d} L${f(last.x)} ${f(height)} L${f(pts[0].x)} ${f(height)} Z`;
+    return { points: pts, d, area };
+  });
+}

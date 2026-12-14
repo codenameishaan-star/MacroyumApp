@@ -1,14 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedProps, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PressableScale } from '@/components/ui';
 import { Type, type PaletteColors } from '@/constants/macroyum-palette';
 import { Spacing } from '@/constants/theme';
-import { barFractions, meterScale, ringGeometry, weekStrip, type ChartPoint } from '@/lib/chart-math';
+import { barFractions, meterScale, ringGeometry, smoothPath, weekStrip, type ChartPoint, type ScorePoint } from '@/lib/chart-math';
 import { FILL, haptic } from '@/lib/motion';
 
 /**
@@ -18,6 +18,7 @@ import { FILL, haptic } from '@/lib/motion';
  */
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 /** A whole number that counts up to `target` when it appears or changes. */
 export function useCountUp(target: number): number {
@@ -43,12 +44,18 @@ export function Ring({
   color,
   track,
   label,
+  gradient,
+  duration,
   children,
 }: {
   fraction: number;
   size?: number;
   stroke?: number;
   color: string;
+  /** Optional start and end colours, drawn round the ring instead of `color`. */
+  gradient?: readonly [string, string];
+  /** Sweep time in ms (default: the shared fill timing). */
+  duration?: number;
   track: string;
   /** What the ring shows, read by screen readers instead of the drawing. */
   label: string;
@@ -56,19 +63,28 @@ export function Ring({
 }) {
   const { r, c, offset } = ringGeometry(size, stroke, fraction);
   const dash = useSharedValue(c);
+  const id = `ring${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   useEffect(() => {
-    dash.value = withTiming(offset, FILL);
-  }, [offset, dash]);
+    dash.value = withTiming(offset, duration ? { ...FILL, duration } : FILL);
+  }, [offset, dash, duration]);
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: dash.value }));
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
       <Svg width={size} height={size} style={styles.ringSvg}>
+        {gradient && (
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={gradient[0]} />
+              <Stop offset="1" stopColor={gradient[1]} />
+            </LinearGradient>
+          </Defs>
+        )}
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
         <AnimatedCircle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={color}
+          stroke={gradient ? `url(#${id})` : color}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
@@ -93,7 +109,7 @@ function Bar({ fraction, selected, colors }: { fraction: number; selected: boole
   }, [shown, h]);
   const animated = useAnimatedStyle(() => ({ transform: [{ scaleY: h.value }] }));
   return (
-    <View style={[styles.barTrack, { backgroundColor: colors.chip }]}>
+    <View style={styles.barTrack}>
       <Animated.View style={[styles.barFill, { backgroundColor: selected ? colors.brandText : colors.primary }, animated]} />
     </View>
   );
@@ -142,6 +158,69 @@ export function Bars({
         {points.map((p, i) => (
           <Text key={p.key} style={[styles.barLabel, { color: selected === p.key ? colors.text : colors.textSecondary }]} numberOfLines={1}>
             {/* Every day is labelled in a week; in a month, every fifth so the numbers stay readable. */}
+            {!dense || i === 0 || (i + 1) % 5 === 0 ? p.label : ''}
+          </Text>
+        ))}
+      </View>
+      <Text style={[Type.small, { color: colors.textSecondary }]}>{summary}</Text>
+    </View>
+  );
+}
+
+/**
+ * A smooth line of scores (0–100) across a period, with a soft fill underneath. Days without a score
+ * leave a gap (a lone scored day shows as a dot). It wipes in from the left; the summary text says the same.
+ */
+export function Trend({ points, summary, colors, height = 120 }: { points: readonly ScorePoint[]; summary: string; colors: PaletteColors; height?: number }) {
+  const [width, setWidth] = useState(0);
+  const id = `trend${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const reveal = useSharedValue(0);
+  const segments = width ? smoothPath(points.map((p) => p.value), width, height, 6) : [];
+  const latest = segments.at(-1)?.points.at(-1);
+  const dense = points.length > 12;
+  useEffect(() => {
+    if (width) reveal.value = withTiming(width, { ...FILL, duration: 900 });
+  }, [width, reveal]);
+  const clip = useAnimatedProps(() => ({ width: reveal.value }));
+  return (
+    <View style={styles.bars}>
+      <View
+        style={{ height }}
+        onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden>
+        {width > 0 && (
+          <Svg width={width} height={height}>
+            <Defs>
+              <LinearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.primary} stopOpacity={0.22} />
+                <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
+              </LinearGradient>
+              <ClipPath id={`${id}c`}>
+                <AnimatedRect x={0} y={0} height={height} animatedProps={clip} />
+              </ClipPath>
+            </Defs>
+            {[0.25, 0.5, 0.75].map((g) => (
+              <Rect key={g} x={0} y={6 + (height - 12) * g} width={width} height={1} fill={colors.chip} />
+            ))}
+            {segments.map((seg, i) => (
+              <Path key={`a${i}`} d={seg.area} fill={`url(#${id}f)`} clipPath={`url(#${id}c)`} />
+            ))}
+            {segments.map((seg, i) => (
+              <Path key={`l${i}`} d={seg.d} stroke={colors.primary} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" fill="none" clipPath={`url(#${id}c)`} />
+            ))}
+            {segments
+              .filter((seg) => seg.points.length === 1)
+              .map((seg, i) => (
+                <Circle key={`d${i}`} cx={seg.points[0].x} cy={seg.points[0].y} r={4} fill={colors.primary} />
+              ))}
+            {latest && <Circle cx={latest.x} cy={latest.y} r={5.5} fill={colors.card} stroke={colors.primary} strokeWidth={3} />}
+          </Svg>
+        )}
+      </View>
+      <View style={[styles.barLabels, { gap: dense ? 2 : Spacing.two }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {points.map((p, i) => (
+          <Text key={p.key} style={[styles.barLabel, { color: colors.textSecondary }]} numberOfLines={1}>
             {!dense || i === 0 || (i + 1) % 5 === 0 ? p.label : ''}
           </Text>
         ))}
@@ -242,8 +321,8 @@ const styles = StyleSheet.create({
   bars: { gap: Spacing.two },
   barRow: { flexDirection: 'row', alignItems: 'flex-end' },
   barCol: { flex: 1, height: '100%', justifyContent: 'flex-end', minWidth: 6 },
-  barTrack: { flex: 1, borderRadius: 6, overflow: 'hidden', justifyContent: 'flex-end' },
-  barFill: { height: '100%', borderRadius: 6, transformOrigin: 'bottom' },
+  barTrack: { flex: 1, width: 8, alignSelf: 'center', borderRadius: 4, overflow: 'hidden', justifyContent: 'flex-end' },
+  barFill: { height: '100%', borderRadius: 4, transformOrigin: 'bottom' },
   barLabels: { flexDirection: 'row' },
   barLabel: { flex: 1, minWidth: 6, fontSize: 11, textAlign: 'center' },
   meter: { height: 8, borderRadius: 4, overflow: 'visible', justifyContent: 'center' },
