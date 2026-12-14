@@ -28,6 +28,7 @@ import {
   type Period,
   type PeriodKind,
   type PeriodSummary,
+  varietyOf,
 } from '@/lib/nutrition-summary';
 import { lookupProducts } from '@/lib/open-food-facts';
 import { isLiquid } from '@/lib/portions';
@@ -163,6 +164,7 @@ export default function HealthScreen() {
                 <ActivityCard logs={ready.logs} period={period} now={now} colors={colors} />
               </>
             )}
+            {summary.entries > 0 && ready && <VarietyCard logs={ready.logs} period={period} colors={colors} />}
             <AgeCard ageGroup={ageGroup} colors={colors} />
             <CoverageCard summary={summary} isCurrent={isCurrent} usingCurrentValues={usingCurrentValues} fetchState={fetchState} colors={colors} />
 
@@ -318,6 +320,35 @@ function ActivityCard({ logs, period, now, colors }: { logs: readonly FoodLog[];
           {pickedLogs.length > 8 && <Text style={[Type.small, { color: colors.textSecondary }]}>{`and ${pickedLogs.length - 8} more`}</Text>}
         </View>
       )}
+    </Card>
+  );
+}
+
+/** How many different foods and food groups were logged. Counts only: no target and no judgement. */
+function VarietyCard({ logs, period, colors }: { logs: readonly FoodLog[]; period: Period; colors: PaletteColors }) {
+  const v = useMemo(() => varietyOf(logs, period), [logs, period]);
+  const groups = v.groups.length;
+  const text = `${v.foods} different ${plural(v.foods, 'food', 'foods')}${groups ? ` from ${groups} food ${plural(groups, 'group', 'groups')}` : ''}`;
+  return (
+    <Card colors={colors}>
+      <Text accessibilityRole="header" style={[Type.subheading, { color: colors.text }]}>Variety</Text>
+      <Text
+        style={[Type.body, { color: colors.text }]}
+        accessibilityLabel={`${text}${groups ? `: ${v.groups.map((g) => g.label).join(', ')}` : ''}.`}>
+        {text}
+      </Text>
+      {groups > 0 && (
+        <View style={styles.varietyChips} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {v.groups.map((g) => (
+            <View key={g.kind} style={[styles.varietyChip, { backgroundColor: colors.mintSoft }]}>
+              <Text style={[Type.small, { color: colors.onMintSoft }]}>{g.label}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+      <Text style={[Type.small, { color: colors.textSecondary }]}>
+        Food groups come from each food’s category in its data, so foods without one aren’t counted in a group.
+      </Text>
     </Card>
   );
 }
@@ -571,6 +602,8 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 26, lineHeight: 32, fontWeight: '600', fontVariant: ['tabular-nums'] },
   meterRow: { gap: 6, paddingVertical: 4 },
   picked: { gap: 4, paddingTop: Spacing.one },
+  varietyChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  varietyChip: { borderRadius: 14, paddingHorizontal: Spacing.three, paddingVertical: 6 },
   pill: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 999 },
   group: { gap: Spacing.two },
   nutrient: { paddingVertical: Spacing.two },

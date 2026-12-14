@@ -3,6 +3,7 @@ import type { FoodLog } from '@/lib/food-log';
 import type { MacroyumScore } from '@/lib/macroyum-score';
 import { NUTRIENT_KEYS, NUTRIENTS, type NutrientInfo } from '@/lib/nutrient-references';
 import type { OffProduct } from '@/lib/open-food-facts';
+import { FOOD_KIND_LABELS, FOOD_KINDS, type FoodKind, parseFoodKind } from '@/lib/product-photo';
 
 /**
  * Daily Health: nutrient totals and a score for a calendar period, from the user's own logs only.
@@ -266,4 +267,37 @@ export function assess(info: NutrientInfo, perLoggedDay: number, known: number, 
 export function comparable(a: PeriodSummary, b: PeriodSummary): boolean {
   const min = a.period.kind === 'day' ? 1 : 2;
   return a.days.logged >= min && b.days.logged >= min;
+}
+
+// ---------- Variety ----------
+
+export type Variety = {
+  /** Different foods logged: products by barcode, own entries by name, and each ingredient of a meal. */
+  foods: number;
+  /** Food groups seen, from each entry's food type. Generic "Food" and water aren't counted as groups. */
+  groups: { kind: FoodKind; label: string }[];
+};
+
+/** How varied the logged foods were in a period. Counts only; there's no target. */
+export function varietyOf(logs: readonly FoodLog[], period: Period): Variety {
+  const inPeriod = logs.filter((l) => {
+    const t = new Date(l.eatenAt);
+    return t >= period.start && t < period.end;
+  });
+  const foods = new Set<string>();
+  const kinds = new Set<FoodKind>();
+  for (const l of inPeriod) {
+    // Same grouping rule as foodKey() in food-log.ts.
+    if (l.source === 'meal' && l.items?.length) {
+      for (const i of l.items) foods.add(i.barcode ? `code:${i.barcode}` : `custom:${i.name.trim().toLowerCase()}`);
+    } else {
+      foods.add(l.barcode ? `code:${l.barcode}` : `${l.source}:${l.name.trim().toLowerCase()}`);
+    }
+    const kind = parseFoodKind(l.foodKind);
+    if (kind !== 'food' && kind !== 'water') kinds.add(kind);
+  }
+  return {
+    foods: foods.size,
+    groups: FOOD_KINDS.filter((k) => kinds.has(k)).map((kind) => ({ kind, label: FOOD_KIND_LABELS[kind] })),
+  };
 }

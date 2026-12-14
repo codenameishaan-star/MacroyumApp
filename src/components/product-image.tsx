@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, type StyleProp, StyleSheet, Text, View, t
 
 import { markLicensedImageFailed, useLicensedImage } from '@/lib/food-image-store';
 import type { ImageLookup } from '@/lib/licensed-images';
-import type { FoodKind } from '@/lib/product-photo';
+import { FOOD_KIND_LABELS, type FoodKind } from '@/lib/product-photo';
 
 /**
  * Every product gets an image, in this order:
@@ -19,19 +19,19 @@ import type { FoodKind } from '@/lib/product-photo';
 
 type Icon = SymbolViewProps['name'];
 const KINDS: Record<FoodKind, { label: string; icon: Icon }> = {
-  produce: { label: 'Fruit & vegetables', icon: { ios: 'carrot.fill', android: 'nutrition', web: 'nutrition' } },
-  plant: { label: 'Beans, nuts & seeds', icon: { ios: 'leaf.fill', android: 'eco', web: 'eco' } },
-  seafood: { label: 'Fish & seafood', icon: { ios: 'fish.fill', android: 'set_meal', web: 'set_meal' } },
-  meat: { label: 'Meat', icon: { ios: 'fork.knife.circle.fill', android: 'kebab_dining', web: 'kebab_dining' } },
-  eggs: { label: 'Eggs', icon: { ios: 'frying.pan.fill', android: 'egg', web: 'egg' } },
-  dairy: { label: 'Dairy', icon: { ios: 'mug.fill', android: 'local_drink', web: 'local_drink' } },
-  grains: { label: 'Grains, bread & pasta', icon: { ios: 'basket.fill', android: 'bakery_dining', web: 'bakery_dining' } },
-  sweets: { label: 'Sweets & snacks', icon: { ios: 'birthday.cake.fill', android: 'cake', web: 'cake' } },
-  drinks: { label: 'Drinks', icon: { ios: 'cup.and.saucer.fill', android: 'local_cafe', web: 'local_cafe' } },
-  water: { label: 'Water', icon: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' } },
-  alcohol: { label: 'Alcoholic drinks', icon: { ios: 'wineglass.fill', android: 'wine_bar', web: 'wine_bar' } },
-  oils: { label: 'Oils & fats', icon: { ios: 'drop.circle.fill', android: 'opacity', web: 'opacity' } },
-  food: { label: 'Food', icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' } },
+  produce: { label: FOOD_KIND_LABELS.produce, icon: { ios: 'carrot.fill', android: 'nutrition', web: 'nutrition' } },
+  plant: { label: FOOD_KIND_LABELS.plant, icon: { ios: 'leaf.fill', android: 'eco', web: 'eco' } },
+  seafood: { label: FOOD_KIND_LABELS.seafood, icon: { ios: 'fish.fill', android: 'set_meal', web: 'set_meal' } },
+  meat: { label: FOOD_KIND_LABELS.meat, icon: { ios: 'fork.knife.circle.fill', android: 'kebab_dining', web: 'kebab_dining' } },
+  eggs: { label: FOOD_KIND_LABELS.eggs, icon: { ios: 'frying.pan.fill', android: 'egg', web: 'egg' } },
+  dairy: { label: FOOD_KIND_LABELS.dairy, icon: { ios: 'mug.fill', android: 'local_drink', web: 'local_drink' } },
+  grains: { label: FOOD_KIND_LABELS.grains, icon: { ios: 'basket.fill', android: 'bakery_dining', web: 'bakery_dining' } },
+  sweets: { label: FOOD_KIND_LABELS.sweets, icon: { ios: 'birthday.cake.fill', android: 'cake', web: 'cake' } },
+  drinks: { label: FOOD_KIND_LABELS.drinks, icon: { ios: 'cup.and.saucer.fill', android: 'local_cafe', web: 'local_cafe' } },
+  water: { label: FOOD_KIND_LABELS.water, icon: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' } },
+  alcohol: { label: FOOD_KIND_LABELS.alcohol, icon: { ios: 'wineglass.fill', android: 'wine_bar', web: 'wine_bar' } },
+  oils: { label: FOOD_KIND_LABELS.oils, icon: { ios: 'drop.circle.fill', android: 'opacity', web: 'opacity' } },
+  food: { label: FOOD_KIND_LABELS.food, icon: { ios: 'fork.knife', android: 'restaurant', web: 'restaurant' } },
 };
 
 // Links that failed to load this session aren't requested again.

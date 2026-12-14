@@ -6,6 +6,23 @@ export type FoodKind =
   | 'produce' | 'plant' | 'seafood' | 'meat' | 'eggs' | 'dairy' | 'grains'
   | 'sweets' | 'drinks' | 'water' | 'alcohol' | 'oils' | 'food';
 
+/** Plain names for each food type (photo placeholders, Daily Health variety). */
+export const FOOD_KIND_LABELS: Record<FoodKind, string> = {
+  produce: 'Fruit & vegetables',
+  plant: 'Beans, nuts & seeds',
+  seafood: 'Fish & seafood',
+  meat: 'Meat',
+  eggs: 'Eggs',
+  dairy: 'Dairy',
+  grains: 'Grains, bread & pasta',
+  sweets: 'Sweets & snacks',
+  drinks: 'Drinks',
+  water: 'Water',
+  alcohol: 'Alcoholic drinks',
+  oils: 'Oils & fats',
+  food: 'Food',
+};
+
 export const FOOD_KINDS: FoodKind[] = ['produce', 'plant', 'seafood', 'meat', 'eggs', 'dairy', 'grains', 'sweets', 'drinks', 'water', 'alcohol', 'oils', 'food'];
 
 // Most specific first: e.g. waters are also beverages, cheeses are also dairies.
