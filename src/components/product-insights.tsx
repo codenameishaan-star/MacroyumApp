@@ -53,6 +53,7 @@ import { useAppPrefs, type Diet } from '@/lib/app-prefs';
 import { foodKind, productPhotoUrl } from '@/lib/product-photo';
 import { conflictsWithDiet, dietFlags, GOALS, hasDiet, type DietFlag } from '@/lib/diet';
 import { imageLookupFor } from '@/lib/food-image-store';
+import { hasRules, memberCheck, useHousehold } from '@/lib/household';
 import { Ring, useCountUp } from '@/components/charts';
 
 const DISCLAIMER =
@@ -1032,6 +1033,30 @@ function DietFlagList({ flags, colors }: { flags: DietFlag[]; colors: PaletteCol
   );
 }
 
+/** One line per household member with something set (Household screen), using the same checks as the user's own. */
+function HouseholdChecks({ product, colors }: { product: OffProduct; colors: PaletteColors }) {
+  const members = useHousehold().value.members.filter((m) => hasRules(m.diet));
+  if (members.length === 0) return null;
+  return (
+    <View style={styles.howList}>
+      <Text accessibilityRole="header" style={[styles.small, styles.householdTitle, { color: colors.text }]}>Your household</Text>
+      {members.map((m) => {
+        const { level, lines } = memberCheck(product, m);
+        const tint = level === 'conflict' ? colors.errorText : colors.brandText;
+        return (
+          <View key={m.id} style={styles.iconRow} accessible accessibilityLabel={`${m.name}: ${lines.join('. ')}`}>
+            <StatusIcon status={level} color={tint} />
+            <Text style={[styles.small, styles.iconRowText, { color: level === 'conflict' ? colors.errorText : colors.text }]}>
+              <Text style={styles.householdName}>{m.name}: </Text>
+              {lines.join(' · ')}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 /** How the scanned product fits the user's own preferences. Hidden when none are set. */
 export function DietCard({ product, colors, onEdit }: { product: OffProduct; colors: PaletteColors; onEdit: () => void }) {
   const diet = useAppPrefs().prefs.diet;
@@ -1042,6 +1067,7 @@ export function DietCard({ product, colors, onEdit }: { product: OffProduct; col
         <Text style={[styles.body, { color: colors.textSecondary }]}>
           Optional: set vegetarian or vegan, allergens to avoid, or nutrient goals to get flags here and filtered alternatives.
         </Text>
+        <HouseholdChecks product={product} colors={colors} />
         <View style={styles.buttonRow}>
           <ActionButton label="Set preferences" variant="secondary" onPress={onEdit} colors={colors} />
         </View>
@@ -1067,6 +1093,7 @@ export function DietCard({ product, colors, onEdit }: { product: OffProduct; col
           })}
         </View>
       )}
+      <HouseholdChecks product={product} colors={colors} />
       <Text style={[styles.small, { color: colors.textSecondary }]}>
         Based on your own settings and what Open Food Facts lists, which can be incomplete. Missing information is
         never treated as safe. Not medical or allergy advice — ingredients can change, so always check the package
@@ -1327,6 +1354,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  householdTitle: { fontWeight: '700', marginTop: Spacing.one },
+  householdName: { fontWeight: '700' },
   howList: {
     gap: Spacing.two,
   },

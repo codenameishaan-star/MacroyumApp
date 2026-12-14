@@ -8,6 +8,7 @@ import { Notice, SetupNeeded } from '@/components/auth-ui';
 import { ReminderSettings } from '@/components/reminder-settings';
 import { SummaryNotificationSettings } from '@/components/summary-notification-settings';
 import { Card, ListRow, LoadingState, SectionHeading } from '@/components/ui';
+import { useHousehold } from '@/lib/household';
 import { Type, usePalette } from '@/constants/macroyum-palette';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAppPrefs } from '@/lib/app-prefs';
@@ -38,6 +39,7 @@ export default function AccountTab() {
   };
 
   const avoidCount = diet.allergens.length + diet.customAvoid.length;
+  const memberCount = useHousehold().value.members.length;
   const dietParts = [diet.vegan ? 'Vegan' : diet.vegetarian ? 'Vegetarian' : null, diet.goals.length ? `${diet.goals.length} goal${diet.goals.length === 1 ? '' : 's'}` : null].filter(Boolean);
 
   return (
@@ -145,6 +147,14 @@ export default function AccountTab() {
             detail={dietParts.length ? dietParts.join(' · ') : 'Not set'}
             hint="Opens your optional eating style and nutrient goals"
             onPress={() => router.push('/preferences' as Href)}
+            colors={colors}
+          />
+          <ListRow
+            icon={{ ios: 'person.2.fill', android: 'group', web: 'group' }}
+            title="Household"
+            detail={memberCount === 0 ? 'Check scans for the people you shop for' : `${memberCount} ${memberCount === 1 ? 'person' : 'people'} · kept on this phone`}
+            hint="Opens the people you shop for and their allergies"
+            onPress={() => router.push('/household' as Href)}
             colors={colors}
           />
         </Card>
