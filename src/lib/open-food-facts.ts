@@ -81,6 +81,7 @@ const PRODUCT_FIELDS = [
   'product_name_en',
   'brands',
   'quantity',
+  'product_quantity',
   'product_quantity_unit',
   'image_front_url',
   'image_front_small_url',
@@ -93,6 +94,8 @@ const PRODUCT_FIELDS = [
   'categories_hierarchy',
   'compared_to_category',
   'ingredients_tags',
+  // Claims printed on the pack (e.g. en:low-fat), for the claim check.
+  'labels_tags',
   // Open Food Facts' estimate of each nutrient from the ingredients (CIQUAL), used only when a value isn't listed.
   'nutriments_estimated',
   // Data quality: moderator-checked state, label photos, Open Food Facts' own error flags, last edit.
@@ -109,6 +112,7 @@ const SEARCH_FIELDS = [
   'product_name_en',
   'brands',
   'quantity',
+  'product_quantity',
   'product_quantity_unit',
   'image_front_small_url',
   'categories_tags',
@@ -154,6 +158,8 @@ export type OffProduct = {
   product_name_en?: string;
   brands?: string;
   quantity?: string;
+  /** Pack size as a number, in product_quantity_unit (g or ml). */
+  product_quantity?: number | string;
   product_quantity_unit?: string;
   image_front_url?: string;
   image_front_small_url?: string;
@@ -172,6 +178,7 @@ export type OffProduct = {
   categories_hierarchy?: string[];
   compared_to_category?: string;
   ingredients_tags?: string[];
+  labels_tags?: string[];
   misc_tags?: string[];
   allergens_tags?: string[];
   traces_tags?: string[];
