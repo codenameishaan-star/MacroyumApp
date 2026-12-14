@@ -7,12 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "macroyumapp",
     "userInterfaceStyle": "light",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F7F2F9",
+        "backgroundColor": "#12A174",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -36,7 +33,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#4A1F4F",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
