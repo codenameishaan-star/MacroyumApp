@@ -1,7 +1,8 @@
 import type { Href } from 'expo-router';
 import { TabList, type TabListProps, Tabs, TabSlot, TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { cardSurface, usePalette } from '@/constants/macroyum-palette';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -15,16 +16,16 @@ export default function AppTabs() {
         <TabBar>
           {/* `/` is Home (`(tabs)/index`); the typed-routes generator lists it only as `/index`. */}
           <TabTrigger name="home" href={'/' as Href} asChild>
-            <TabButton>Home</TabButton>
+            <TabButton label="Home" icon={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} />
           </TabTrigger>
           <TabTrigger name="habits" href={'/habits' as Href} asChild>
-            <TabButton>Food Tracking</TabButton>
+            <TabButton label="Food Tracking" icon={{ ios: 'list.bullet.clipboard', android: 'assignment', web: 'assignment' }} />
           </TabTrigger>
           <TabTrigger name="health" href={'/health' as Href} asChild>
-            <TabButton>Daily Health</TabButton>
+            <TabButton label="Daily Health" icon={{ ios: 'chart.pie', android: 'donut_large', web: 'donut_large' }} />
           </TabTrigger>
           <TabTrigger name="account" href={'/account' as Href} asChild>
-            <TabButton>My Account</TabButton>
+            <TabButton label="My Account" icon={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} />
           </TabTrigger>
         </TabBar>
       </TabList>
@@ -34,11 +35,17 @@ export default function AppTabs() {
 
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> & Pick<ComponentProps<typeof Pressable>, 'ref'>;
 
-function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+/** Icon-only tab; the label is its accessible name. */
+function TabButton({ label, icon, isFocused, ...props }: TabButtonProps & { label: string; icon: SymbolViewProps['name'] }) {
   const colors = usePalette();
   return (
-    <Pressable {...props} style={({ pressed }) => [styles.tab, isFocused && { backgroundColor: colors.mintSoft }, pressed && styles.pressed]}>
-      <Text style={[styles.tabText, { color: isFocused ? colors.onMintSoft : colors.textSecondary }]}>{children}</Text>
+    <Pressable
+      {...props}
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!isFocused }}
+      style={({ pressed }) => [styles.tab, isFocused && { backgroundColor: colors.mintSoft }, pressed && styles.pressed]}>
+      <SymbolView name={icon} size={24} tintColor={isFocused ? colors.onMintSoft : colors.textSecondary} />
     </Pressable>
   );
 }
@@ -55,8 +62,7 @@ function TabBar(props: TabListProps) {
 const styles = StyleSheet.create({
   container: { position: 'absolute', bottom: 0, width: '100%', padding: Spacing.three, alignItems: 'center' },
   bar: { flexDirection: 'row', width: '100%', gap: Spacing.one, padding: Spacing.one + 2, borderRadius: 999, borderWidth: 1, maxWidth: MaxContentWidth },
-  // Equal-width tabs, so short labels like Home never get squeezed and broken mid-word.
-  tab: { flex: 1, minHeight: 44, paddingHorizontal: Spacing.one, borderRadius: 999, justifyContent: 'center' },
-  tabText: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  // Equal-width icon tabs.
+  tab: { flex: 1, minHeight: 48, paddingHorizontal: Spacing.one, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
 });

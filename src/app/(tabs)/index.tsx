@@ -1,6 +1,6 @@
 import { type Href, useRouter } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,7 +31,9 @@ const TASTE_ICON: Record<Taste, SymbolViewProps['name']> = {
 /** Short fade-and-rise for each block; off when the phone asks for reduced motion. */
 const enter = (i: number) => enterAt(i);
 
-/** Home tab: brand line, search first, scan beside it, then recent scans and taste picks. */
+type Tile = { title: string; line: string; icon: SymbolViewProps['name']; hint: string; onPress: () => void };
+
+/** Home tab: brand line, search first, a grid of shortcuts, then today, recent scans and taste picks. */
 export default function HomeScreen() {
   const router = useRouter();
   const c = usePalette();
@@ -42,6 +44,8 @@ export default function HomeScreen() {
   const appPrefs = useAppPrefs();
   const welcomeShown = useRef(false);
   const [query, setQuery] = useState('');
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const flavorsY = useRef(0);
 
   // First launch, signed out: show the welcome screen once.
   useEffect(() => {
@@ -59,6 +63,14 @@ export default function HomeScreen() {
     router.push((q ? { pathname: '/search', params: { q } } : '/search') as Href);
   };
   const openScanner = () => router.push('/scan');
+  const tiles: Tile[] = [
+    { title: 'Scan barcode', line: 'Read a food’s barcode', icon: { ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }, hint: 'Opens the camera to scan a food barcode', onPress: openScanner },
+    { title: 'Search foods', line: 'Look up any food', icon: { ios: 'magnifyingglass', android: 'search', web: 'search' }, hint: 'Opens food search', onPress: () => router.push('/search') },
+    { title: 'Log food', line: 'Add what you ate', icon: { ios: 'plus', android: 'add', web: 'add' }, hint: 'Find a food to add to your food diary', onPress: () => router.push({ pathname: '/search', params: { mode: 'log' } } as Href) },
+    { title: 'Food Tracking', line: 'Your food diary', icon: { ios: 'list.bullet.clipboard', android: 'assignment', web: 'assignment' }, hint: 'Opens the Food Tracking tab', onPress: () => router.navigate('/habits' as Href) },
+    { title: 'Daily Health', line: 'Your nutrition score', icon: { ios: 'chart.pie', android: 'donut_large', web: 'donut_large' }, hint: 'Opens the Daily Health tab', onPress: () => router.navigate('/health' as Href) },
+    { title: 'Flavors you love', line: 'Tastes for better matches', icon: { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }, hint: 'Scrolls to your taste picks below', onPress: () => scrollRef.current?.scrollTo({ y: flavorsY.current - Spacing.three, animated: true }) },
+  ];
   const rowColors: ScanRowColors = {
     surface: c.card,
     border: c.cardBorder,
@@ -73,7 +85,7 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: c.background }]}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Brand */}
         <Animated.View entering={enter(0)} style={styles.brandRow}>
           <BrandMark size={28} colors={c} />
@@ -82,7 +94,7 @@ export default function HomeScreen() {
 
         {/* Welcome + search first */}
         <Animated.View entering={enter(1)} style={styles.hero}>
-          <Text accessibilityRole="header" style={[Type.display, styles.center, { color: c.text }]}>
+          <Text accessibilityRole="header" style={[Type.title, styles.center, { color: c.text }]}>
             Food you’ll love,{'\n'}with better balance.
           </Text>
           <Text style={[Type.body, styles.center, { color: c.textSecondary }]}>
@@ -115,26 +127,37 @@ export default function HomeScreen() {
             </PressableScale>
           </View>
 
-          <PressableScale
-            onPress={openScanner}
-            haptic="press"
-            accessibilityRole="button"
-            accessibilityLabel="Scan barcode"
-            accessibilityHint="Opens the camera to scan a food barcode"
-            style={[styles.scanButton, { backgroundColor: c.primary }]}>
-            <SymbolView name={{ ios: 'barcode.viewfinder', android: 'barcode_scanner', web: 'barcode_scanner' }} size={20} tintColor={c.onPrimary} />
-            <Text style={[styles.scanText, { color: c.onPrimary }]}>Scan barcode</Text>
-          </PressableScale>
-          <Text style={[Type.small, styles.center, { color: c.textSecondary }]}>Product data from Open Food Facts</Text>
         </Animated.View>
 
+        {/* Shortcuts */}
+        <View style={styles.grid}>
+          {tiles.map((t, i) => (
+            <Animated.View key={t.title} entering={enterAt(2 + i, 40)} style={styles.tileCell}>
+              <PressableScale
+                onPress={t.onPress}
+                haptic="tap"
+                accessibilityRole="button"
+                accessibilityLabel={t.title}
+                accessibilityHint={t.hint}
+                style={[styles.tile, { backgroundColor: c.card, borderColor: c.cardBorder, boxShadow: `0 6px 18px ${c.shadowSoft}` }]}>
+                <View style={[styles.tileIcon, { backgroundColor: c.mintSoft }]}>
+                  <SymbolView name={t.icon} size={22} tintColor={c.onMintSoft} />
+                </View>
+                <Text style={[Type.subheading, { color: c.text }]}>{t.title}</Text>
+                <Text style={[Type.small, { color: c.textSecondary }]}>{t.line}</Text>
+              </PressableScale>
+            </Animated.View>
+          ))}
+        </View>
+        <Text style={[Type.small, styles.center, { color: c.textSecondary }]}>Product data from Open Food Facts</Text>
+
         {/* Today, from the signed-in user's food log */}
-        <Animated.View entering={enter(2)}>
+        <Animated.View entering={enter(3)}>
           <TodayCard colors={c} />
         </Animated.View>
 
         {/* Recent scans (real, saved on this phone) */}
-        <Animated.View entering={enter(3)} style={styles.section}>
+        <Animated.View entering={enter(4)} style={styles.section}>
           <SectionHeading
             title="Recent scans"
             colors={c}
@@ -198,7 +221,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Taste picks used to rank similar foods */}
-        <Animated.View entering={enter(4)} style={styles.section}>
+        <Animated.View entering={enter(5)} style={styles.section} onLayout={(e) => (flavorsY.current = e.nativeEvent.layout.y)}>
           <SectionHeading title="Flavors you love" colors={c} />
           <Text style={[Type.small, { color: c.textSecondary }]}>Optional. Used to rank taste matches on product pages.</Text>
           <View style={styles.chips}>
@@ -315,16 +338,11 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, minWidth: 0, fontSize: 17, minHeight: 48 },
   searchGo: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  scanButton: {
-    flexDirection: 'row',
-    alignSelf: 'center',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 48,
-    paddingHorizontal: Spacing.four,
-    borderRadius: Radius.pill,
-  },
-  scanText: { fontSize: 19, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  // Two equal columns: each cell is just under half the row, the gap makes up the rest.
+  tileCell: { flexBasis: '46%', flexGrow: 1 },
+  tile: { flex: 1, minHeight: 132, borderRadius: 22, borderWidth: 1, padding: Spacing.three, gap: 4 },
+  tileIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
   section: { gap: Spacing.three },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44 },
   seeAllText: { fontWeight: '600' },
