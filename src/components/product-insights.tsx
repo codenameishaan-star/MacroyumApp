@@ -54,6 +54,7 @@ import { foodKind, productPhotoUrl } from '@/lib/product-photo';
 import { conflictsWithDiet, dietFlags, GOALS, hasDiet, type DietFlag } from '@/lib/diet';
 import { imageLookupFor } from '@/lib/food-image-store';
 import { hasRules, memberCheck, useHousehold } from '@/lib/household';
+import { formatMoney, usePrices, valueOf } from '@/lib/prices';
 import { Ring, useCountUp } from '@/components/charts';
 
 const DISCLAIMER =
@@ -390,6 +391,7 @@ function AlternativeCard({
   const badge = isTop ? (match.level === 'close' ? 'Closest taste match' : 'Nearest available option') : undefined;
   const healthValue = HEALTH_LABEL[health.kind];
   const healthDetail = health.kind === 'unknown' ? `can’t compare` : `score ${health.alt} vs ${health.own}`;
+  const priceText = pricedComparison(usePrices().value.prices, product, scanned);
 
   return (
     <View style={[styles.card, cardStyle(colors), isTop && match.level === 'close' && { borderColor: colors.primary, borderWidth: 2 }]}>
@@ -485,6 +487,12 @@ function AlternativeCard({
         </Text>
       )}
       {flags.length > 0 && <DietFlagList flags={flags} colors={colors} />}
+      {priceText && (
+        <Text style={[styles.body, { color: colors.text }]}>
+          <Text style={styles.reasonLabel}>Your prices: </Text>
+          {priceText}
+        </Text>
+      )}
 
       <View style={styles.buttonRow}>
         <ActionButton
@@ -513,6 +521,18 @@ function AlternativeCard({
       )}
     </View>
   );
+}
+
+/** Cost per 100 g/ml from prices the user entered, for an alternative they've priced (and the scanned product, if priced too). */
+function pricedComparison(prices: ReturnType<typeof usePrices>['value']['prices'], alt: OffProduct, scanned: OffProduct): string | undefined {
+  const altPrice = alt.code ? prices[alt.code] : undefined;
+  if (!altPrice) return undefined;
+  const a = valueOf(altPrice, alt);
+  if (a.per100 === undefined) return `${formatMoney(altPrice.amount, altPrice.currency)} a pack (pack size not listed).`;
+  const own = scanned.code ? prices[scanned.code] : undefined;
+  const o = own && own.currency === altPrice.currency ? valueOf(own, scanned) : undefined;
+  const altText = `${formatMoney(a.per100, altPrice.currency)} per 100 ${a.unit}`;
+  return o?.per100 !== undefined && o.unit === a.unit ? `${altText}, vs ${formatMoney(o.per100, altPrice.currency)} for the scanned product.` : `${altText}.`;
 }
 
 const HEALTH_LABEL: Record<HealthComparison['kind'], string> = {

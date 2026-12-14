@@ -32,6 +32,7 @@ function makeLoader(mocks = {}) {
     cache[file] = m;
     const req = (id) => {
       if (mocks[id]) return mocks[id];
+      if (id.endsWith('.css')) return {};
       if (id.startsWith('@/')) {
         const base = path.join(APP, 'src', id.slice(2));
         for (const ext of ['.ts', '.tsx']) if (fs.existsSync(base + ext)) return load(base + ext);
@@ -61,7 +62,7 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
 const baseMocks = (fsModule) => ({
   'expo-file-system': fsModule,
   react: { useEffect() {}, useSyncExternalStore: (s, g) => g(), useMemo: (f) => f(), useState: (v) => [v, () => {}] },
-  'react-native': { Platform: { OS: 'ios' } },
+  'react-native': { Platform: { OS: 'ios' }, StyleSheet: { create: (x) => x } },
 });
 
 module.exports = { APP, makeLoader, fakeFileSystem, checker, tick, baseMocks };
